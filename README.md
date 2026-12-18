@@ -14,7 +14,13 @@ knowledge base that admins upload. Built with Next.js, Supabase and Gemini
    only and is for **made-up documents only**.
 5. `npm run dev`
 
-Sentry is optional locally: leave `SENTRY_DSN` empty.
+## Error alerts
+Errors go to Sentry, with personal data removed first. Sentry is optional
+locally: leave `SENTRY_DSN` empty.
+
+- `npm run alert:test` raises a test error full of made-up personal data.
+  - Without `SENTRY_DSN`: nothing is sent; it prints what Sentry would get.
+  - With `SENTRY_DSN`: it sends the alert and prints the event id.
 
 ## Tests
 - `npm run check`: lint, typecheck, unit tests

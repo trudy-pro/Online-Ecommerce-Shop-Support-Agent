@@ -1,17 +1,17 @@
-// Runs once when a Next.js server starts. A bad environment stops the process,
-// so Cloud Run sees a failed revision instead of a "healthy" server that
-// answers every request with 500.
+import type { Instrumentation } from "next";
+
+// Runs once when a Next.js server starts. All the work is Node.js-only (see
+// instrumentation-node.ts): validating the environment and setting up Sentry.
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { getServerEnv, EnvError } = await import("./lib/env");
-    try {
-      getServerEnv();
-    } catch (e) {
-      if (e instanceof EnvError) {
-        console.error(e.message); // variable names only, never values
-        process.exit(1);
-      }
-      throw e;
-    }
+    await import("./instrumentation-node");
   }
 }
+
+// Errors thrown while rendering or in route handlers. Only the route template
+// (e.g. /api/chat) is passed on: never the URL, headers or body.
+export const onRequestError: Instrumentation.onRequestError = async (error, _request, context) => {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { logger } = await import("./instrumentation-node");
+  logger.error("request.unhandled", error, { routePath: context.routePath });
+};
