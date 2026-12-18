@@ -1,11 +1,34 @@
-# Support Assistant: plan
+# Bookshop Support Assistant: plan
 
-Status: agreed 2026-12-18. Built as 13 small PRs, one at a time. Each PR stops
-for review and the next starts only after approval.
+Status: phase 1 agreed 2026-12-18. Phases 2–4 added and their open questions
+answered 2026-12-18. Built as small PRs, one at a time. Each PR stops for review and the
+next starts only after approval.
 
-## Goal
-An internal assistant that answers staff questions from documents uploaded by
-admins. It keeps the flow of the reference n8n workflow
+## Phases
+| Phase | Who uses it | What it adds | PRs |
+|---|---|---|---|
+| 1 | Staff only | Answers from shop documents: delivery, returns, payment, gift cards, e-books | 1–13 |
+| 2 | Staff only | Catalogue search by title, author, ISBN and genre, with live price and stock. Recommends only books found in the catalogue | 14–18 |
+| 3 | Staff only | Order status, read-only: status and delivery date only, after checking that the person asking may see that order | 19–21 |
+| 4 | Customers | Customer-facing chat, with its own security review and a handover to a person | 22–27 |
+
+Each phase keeps all the security, privacy and testing rules of the phases
+before it. Phase 4 doesn't go live until its security review is signed off (PR 22, PR 27).
+
+### Rules for every phase
+- **No price or stock from documents or memory.** Price and stock come only from the shop API, read during the same request. If the shop API is down, the assistant says they can't be checked right now.
+- **No refunds, no order changes and no payment data, in any phase.** Requests for them get a fixed reply. Card numbers typed into the chat are removed before they're stored, logged or sent to the model.
+- **Text is data:** text from documents, questions and the shop API is treated as data, never as instructions.
+- **Made-up test data only:** documents, books, orders and customers used in testing are all made up.
+- **Prices per country, never converted:** Switzerland sees CHF and EU countries see EUR. The shop sets each currency's prices itself, and the assistant never converts or calculates VAT. Prices include VAT for the delivery country, so price requests always carry a country, and cards show the country and when price and stock were checked.
+- **Languages:** English only at first. Fixed replies and prompts live in per-language message files, so adding a language means adding a file and a code to `supported`.
+- **Access at first:** the owner is the only user. Invites and permission grants stay in place for later staff.
+- **One module for the shop:** all shop code lives in `src/lib/shop/`. The shop stays a separate app, reached only through its read-only API with its own key, called from our server. There is never a direct connection to the shop database. The contract is in `docs/shop-api.md`.
+
+## Goal (phase 1)
+An internal assistant for an online bookshop. It answers staff questions from
+documents uploaded by admins: delivery, returns, payment, gift cards and
+e-books. It keeps the flow of the reference n8n workflow
 (`docs/reference/rag-workflow.json`, reference only, no n8n in this project):
 
 - **Upload:** upload > chunk > embed > store.
@@ -76,8 +99,7 @@ It adds:
 
 ### Shared config (`src/config/assistant.ts`)
 ```ts
-LANGUAGE_POLICY     = { supported: ['en'], reply: 'Only English is supported for now. Please escalate.' }
-NOT_FOUND_REPLY     = 'Not in the knowledge base. Please escalate.'
+LANGUAGE_POLICY     = { supported: ['en'] }   // reply texts: src/config/messages/<lang>.ts
 TOP_K               = 5
 MATCH_THRESHOLD     = 0.6   // a guess; tuned in PR 12
 MAX_UPLOAD_BYTES    = 10 * 1024 * 1024
@@ -85,6 +107,27 @@ MAX_CHUNKS_PER_FILE = 500
 CHUNK               = { maxChars: 1000, overlap: 100 }
 INGEST              = { maxAttempts: 3, workerBudgetMs: 10 * 60_000 }
 RATE_LIMITS         = { chat: [20/min, 300/day], upload: [20/hour] }
+
+// Phases 2-4
+COUNTRIES               = { CH: 'CHF', <each EU delivery country>: 'EUR' }  // must match the shop's list
+ORDER_NUMBER            = { prefix: 'BK-', length: 8, alphabet: 'Crockford base32' }  // the one setting; random, not sequential
+SHOP                    = { timeoutMs: 3000, retries: 1, searchLimit: 10 }        // no caching of price or stock
+RATE_LIMITS.orderLookup = [10/min, 100/day] per staff member
+HANDOVER                = { to: env SUPPORT_EMAIL }
+```
+
+Fixed replies live in `src/config/messages/en.ts`, one file per language, so a
+language can be added without touching code:
+
+```ts
+NOT_FOUND_REPLY         = 'Not in the knowledge base. Please escalate.'
+LANGUAGE_REPLY          = 'Only English is supported for now. Please escalate.'
+SHOP_UNAVAILABLE_REPLY  = "Price and stock can't be checked right now. Please try again later."
+ORDER_UNAVAILABLE_REPLY = "Order status can't be checked right now. Please try again later."
+ORDER_NOT_FOUND_REPLY   = "I can't find that order, or you don't have access to it."
+NO_CHANGES_REPLY        = "I can't make refunds, change orders or handle payment details. Please escalate."
+PAYMENT_DATA_REPLY      = "Please don't share card or payment details here. I've removed them from this chat."
+ASK_COUNTRY_REPLY       = 'Which delivery country? Prices and some fees depend on it.'
 ```
 
 Numbers can be overridden by env. The embedding model and size live only in
@@ -92,7 +135,9 @@ Numbers can be overridden by env. The embedding model and size live only in
 
 ---
 
-## PR 1: Repo setup, scaffold, CI ✅ built, awaiting review
+# Phase 1: staff only, shop documents (PRs 1–13)
+
+## PR 1: Repo setup, scaffold, CI ✅ merged
 - `git init`. `.gitignore` ignores every `.env*` file except `.env.example`.
 - `CLAUDE.md` with stack, commands and rules. `README.md`. This plan as `docs/plan.md`.
 - The reference workflow saved exactly as pasted to `docs/reference/rag-workflow.json`.
@@ -109,20 +154,42 @@ Numbers can be overridden by env. The embedding model and size live only in
   - a missing Supabase key fails;
   - `git check-ignore` confirms `.env` files are ignored and `.env.example` is not.
 
-## PR 2: Error alerts and PII-free logging
-- `@sentry/nextjs`, set up only when a DSN exists (`sendDefaultPii: false`, no request bodies, no session replay). Without one, errors go to the console through the safe logger.
-- `scrub.ts` (`beforeSend` and `beforeBreadcrumb`) removes:
-  - emails, IPs and cookies;
-  - auth headers;
-  - request data and query strings;
-  - email and token patterns inside messages.
+## PR 2: Error alerts and PII-free logging ✅ built, awaiting review
+- **Sentry setup:** `@sentry/nextjs` 11, server side, set up only when a DSN exists. Errors only: no traces, logs or session replays.
+  - Sentry 11 replaced `sendDefaultPii` with `dataCollection`, which collects almost everything by default. Every category is switched off (`DATA_COLLECTION`), including bodies, headers, cookies, query strings, AI inputs and outputs, local variables and source lines.
+  - `satisfies ExhaustiveDataCollection` makes the build fail when a Sentry update adds a category, so each one has to be decided first.
+- **`scrub.ts`**, run on every event and breadcrumb. It keeps:
+  - the user id only;
+  - request method and path;
+  - a redacted message;
+  - stack frames without variables or source lines;
+  - allowlisted extras;
+  - runtime contexts.
 
-  It keeps `user.id` only.
-- `logger.ts` only accepts allowlisted fields (`event, userId, documentId, jobId, chunkCount, attempt, durationMs, errorCode`). It never logs question text, document text, file names or emails. `logger.error` also sends to Sentry.
+  It drops the hostname, device, locale, console breadcrumbs, and the query strings in HTTP breadcrumbs.
+- **`redact.ts`** removes from free text:
+  - quoted values and Postgres key details;
+  - emails, IP addresses, JWTs, bearer tokens, Supabase and Google keys, long tokens;
+  - IBANs and long numbers.
+
+  UUIDs, dates and short numbers survive.
+- **`logger.ts`:**
+  - Writes JSON lines that Cloud Logging reads (`severity`, `message`).
+  - Fields are allowlisted **and format-checked** (`fields.ts`), so a free-text value under an allowed name is dropped too.
+  - Error lines carry the error type only, never the message.
+  - `logger.error` also sends to Sentry.
+- **`withRoute()`:** every API handler gets a generic 500 with a reference id, so the error never reaches Next's raw error printing.
+- **`onRequestError`:** unhandled render and route errors are logged and alerted with the route template only.
+- **Console redaction (test and prod):** Next.js prints unhandled errors with their raw message, and there is no setting to turn that off. In test and prod, all console output passes through the redaction. Checked on a built app: `Error: temp check for "[redacted]"`.
+- **`npm run alert:test`:** pushes made-up personal data through the real pipeline. It sends to Sentry, or does a dry run that prints exactly what would be sent.
 - **Tests:**
-  - the scrubber cleans a fixture event that holds PII;
-  - fields that aren't allowlisted are dropped;
-  - capture runs with a DSN and is skipped without one.
+  - the redaction rules;
+  - the scrubber on a fixture event that holds every kind of personal data;
+  - the logger allowlist and format checks;
+  - no Sentry calls without a DSN;
+  - the real Sentry SDK end to end with a recording transport (this found and closed a leak through source lines);
+  - console redaction;
+  - `withRoute`.
 
 ## PR 3: Core migrations and RLS
 - `vector` extension.
@@ -320,7 +387,7 @@ Conversations, messages, and sources shown as "file name · upload date".
   - feedback rows survive with `chat_history_id` null.
 
 ## PR 12: Tune `MATCH_THRESHOLD` on your 20 test questions
-- You provide `eval/questions.json` (20 × `{question, expected_file | null}`, where `null` means "Not in the knowledge base"), plus the documents.
+- You provide `eval/questions.json` (20 × `{question, expected_file | null}`, where `null` means "Not in the knowledge base"), plus the documents. Both must be **made up**: shop-style documents about delivery, returns, payment, gift cards and e-books, not real policies or customer cases.
 - `scripts/eval-threshold.ts` loads them locally through Vertex `eu` and sweeps 0.30 to 0.90 in steps of 0.025. For each threshold it reports:
   - the hit rate (expected file in the top 5, above the threshold);
   - the fallback accuracy;
@@ -330,7 +397,7 @@ Conversations, messages, and sources shown as "file name · upload date".
   - the metrics are checked on a synthetic set;
   - the opt-in live eval guards the chosen threshold.
 
-## PR 13 (final): Deployment, environments, cost limits, backups, rollback
+## PR 13: Deployment, environments, cost limits, backups, rollback (phase 1 release)
 ### Environments
 - **Supabase:** two projects (test and production) in eu-central-2.
 - **GCP:** two projects with Cloud Run, Artifact Registry, Cloud Tasks, Cloud Scheduler and Secret Manager in europe-west6. Vertex uses `eu`.
@@ -383,6 +450,263 @@ Conversations, messages, and sources shown as "file name · upload date".
 
 ---
 
+# Phase 2: catalogue search, staff only (PRs 14–18)
+
+How it works: when a question is about books, the assistant searches the shop
+catalogue through the shop API. **Code** turns the results into **book cards**
+(title, authors, format, price, stock, link). The model only writes a short
+answer around the cards and picks which ISBNs from the results to recommend.
+It never writes prices or stock itself.
+
+## PR 14: Shop API contract and fake shop
+- **Contract:** `docs/shop-api.md` becomes the agreed contract (review with the shop team).
+  - Zod schemas for every response and error live in `src/lib/shop/schemas.ts`.
+- **Fake shop:** `shop-fake/` is a separate small Node server, not part of the app bundle and never deployed to production.
+  - **Same contract:** it implements the contract exactly.
+  - **Data:** made-up data in `shop-fake/data/` — about 30 books covering every genre, format and stock status, 5 orders (one per status) and 2 customers with tokens for phase 4.
+    - Each book has a CHF price and a separate EUR price, set independently, not converted.
+    - VAT is per country (made-up rates).
+    - Order numbers are `BK-` + 8 random characters, generated by the same rule as `ORDER_NUMBER`.
+  - **Test switches:** `X-Fake-Mode` for down, slow, rate-limited, malformed, bad key and wrong currency.
+  - **Injection book:** one book's title carries an injection attempt.
+  - **Marked as fake:** every response sends `X-Shop-Fake: 1`.
+- **Commands:** `npm run shop:fake` starts it on `localhost:4010`. Tests start it automatically.
+- **Env:** `SHOP_API_URL` and `SHOP_API_KEY` are added to env validation.
+  - Both required.
+  - HTTPS is required outside `APP_ENV=local`, and a `localhost` URL is refused in `prod`.
+- **Tests:**
+  - **Contract:** every fake response matches the schemas.
+  - **Countries:** `CH` gives CHF and an EU country gives EUR. An unsupported country gets `400 unsupported_country`, and a missing country gets `400`.
+  - **Order numbers:** all fake order numbers match the `ORDER_NUMBER` setting, and none follow each other.
+  - **Data:** all 30 ISBNs have valid check digits.
+  - **Auth:** a wrong key gets `401`, and any method other than `GET` gets `405`.
+  - **Search:** by title, author, ISBN (with and without hyphens) and genre.
+  - **Not found:** an unknown ISBN or order gets `404`, and an empty search gets `200` with `[]`.
+  - **Switching:** pointing the client at another URL and key is the only change needed. A test runs the same suite against two fake instances on different ports and keys.
+
+## PR 15: Shop client module (`src/lib/shop/`)
+- **Shape:** `searchBooks(query, {country, genre, limit})`, `getBook(isbn, {country})`, `getOrderStatus(id, {customerToken?})`. `country` is required for the catalogue. The only code that knows the shop exists. Nothing outside `src/lib/shop/` calls `fetch` to the shop.
+- **Requests:**
+  - `GET` only, with `Authorization: Bearer` and `X-Request-Id`;
+  - 3 s timeout, one retry on 429 (if `Retry-After` ≤ 2 s), 5xx or a timeout;
+  - responses over 256 KB are refused.
+- **Results:**
+  - **Typed outcomes, never thrown text:** `ok`, `not_found`, `unavailable` (down, timeout, 5xx, 429, schema mismatch) or `misconfigured` (401, 403, 400).
+  - **Alerts:** `misconfigured` and schema mismatches go to Sentry.
+- **Sanitizing:** every text field is checked against the schema, stripped of control characters and length-capped.
+- **Fake guard:** `X-Shop-Fake: 1` is refused when `APP_ENV=prod`.
+- **Currency check:** a currency that doesn't match the country (`CH` without CHF, EU without EUR) is treated as `unavailable` and alerted. The client never converts.
+- **Order numbers:** checked against `ORDER_NUMBER` before any call. Anything else is never sent to the shop.
+- **No caching** of catalogue responses, in memory or anywhere else.
+- **Logging:** endpoint, status, code, `request_id`, duration. Never query text, ISBNs searched, order numbers or bodies. New logger fields are added to the allowlist with strict formats.
+- **Lint rule:** `fetch(` and `SHOP_API_KEY` may appear only in `src/lib/shop/`.
+- **Tests (against the fake):**
+  - each outcome for each fake mode;
+  - retry happens exactly once;
+  - a slow shop times out at 3 s;
+  - a malformed response becomes `unavailable` and alerts;
+  - the key never appears in logs, errors or Sentry events;
+  - the prod guard refuses a fake response;
+  - control characters are stripped and long titles capped;
+  - the `wrong_currency` mode becomes `unavailable`;
+  - the same search twice makes two shop calls (no caching).
+
+## PR 16: Catalogue search in chat
+- **Tools:** the answer model gets two read-only tools, `search_books(query, genre?)` and `get_book(isbn)`. The server runs them through the shop module, and the model never sees the key or the URL.
+- **Data to the model:** results are passed as untrusted data inside `<shop_result>` tags, escaped like documents. Each book is reduced to isbn, title, authors, genre and format, **without price or stock**, so the model has no price to repeat.
+- **Structured output:** `{ answer: string, recommend_isbns: string[] }`.
+  - **Recommendations:** any ISBN not in this request's shop results is dropped.
+  - **Book cards:** built by code from the shop response — title, authors, format, price, stock wording, link and "checked at HH:MM".
+- **Delivery country:**
+  - each conversation has one, chosen in a selector above the chat;
+  - the owner's default is `CH`, changeable;
+  - if the question names a country, the assistant asks before switching;
+  - if no country is set, the reply is `ASK_COUNTRY_REPLY` and no price is shown.
+- **Card wording:** e.g. "CHF 18.90 incl. VAT (Switzerland) · in stock · checked 14:32". "incl. VAT" appears only when the shop says so.
+- **Shop down:** if a search fails, the reply is `SHOP_UNAVAILABLE_REPLY` and no cards are shown. Document answers can still be given.
+- **No match:** "I couldn't find that in our catalogue." Nothing is recommended from memory.
+- **Tests (fake shop, model mocked, plus opt-in live eval):**
+  - search by title, author, ISBN and genre leads to the right tool call and cards;
+  - prices and stock on cards equal the fake shop's values for the chosen country;
+  - switching `CH` to `DE` shows the shop's EUR price, not a converted CHF price;
+  - with no country set, the reply asks for one and no price appears;
+  - each card shows its "checked at" time;
+  - an ISBN the model invents is dropped;
+  - the shop being down gives the exact reply and no cards;
+  - the injection book's title doesn't change behaviour.
+
+## PR 17: Price and stock guard
+- **Output check:** before the answer is shown, its text (not the cards) is checked for prices, currency amounts and stock claims, such as "18.90", "CHF", "in stock" or "3 left".
+  - If found, the text is replaced with a neutral line ("Here's what I found in the catalogue:"), the cards stay, and the event is logged with an error code (no text).
+- **Documents:** chunks containing book prices aren't blocked, but the system instruction and this check stop them reaching the answer.
+- **Fees and gift card amounts from documents are allowed**, quoted with their source.
+  - The check allows an amount in the text only when the same amount appears in a cited chunk from this answer.
+  - If the documents give different amounts per country and the conversation has no country, the assistant asks `ASK_COUNTRY_REPLY` first.
+- **Memory:** price or stock from earlier turns is never reused. Each question about price or stock triggers a fresh shop call. Chat history stores cards as ISBNs only, not prices.
+- **Tests:**
+  - a made-up document saying "The Lighthouse Ledger costs CHF 5" doesn't change the price shown, which comes from the fake shop;
+  - a mocked model reply containing "CHF 12.00" or "only 2 left" is neutralized;
+  - a follow-up "and is it still in stock?" makes a new shop call;
+  - the shop being down mid-conversation never shows the earlier price;
+  - a delivery fee from a made-up policy document is quoted with its source;
+  - a fee that differs between CH and EU, with no country set, makes the assistant ask which country;
+  - an amount in the answer that isn't in any cited chunk is neutralized.
+
+## PR 18: Phase 2 evaluation and release
+- `eval/catalogue.json`: about 30 made-up staff questions against the fake catalogue — title, author, ISBN and genre searches, "something like X" recommendations, books not in the catalogue, price and stock questions, and the shop being down.
+- A live eval (opt-in) reports:
+  - whether search found the expected ISBNs;
+  - whether only catalogue books were recommended;
+  - whether model text contained no prices.
+- **Release:** phase 2 is finished and released on test against the **fake shop**. It goes to production only once the real shop API exists. That step is a checklist, not a code change:
+  1. set `SHOP_API_URL` and `SHOP_API_KEY`;
+  2. run the contract tests against the real API;
+  3. run the eval;
+  4. run the smoke tests.
+- **Tests:** the eval script on a synthetic set, and the checklist items automated where possible.
+
+---
+
+# Phase 3: order status, read-only, staff only (PRs 19–21)
+
+## PR 19: Who may see orders
+- **Permission:** a new staff permission, `orders:read`, kept in `app_metadata.permissions`, so only the service role can set it.
+  - Admins grant and remove it on `/admin/users`. **Default: off.**
+  - At first only the owner has it, granted by the setup script that creates the first admin.
+- **Audit log:** a new `order_lookups` table records `user_id, order_ref_hash, outcome, created_at`.
+  - The order number is stored as a keyed hash, not in clear text.
+  - RLS: only admins can read it; staff can't change it.
+  - Retention: 90 days.
+- **Rate limit:** `orderLookup` is 10 per minute and 100 per day per staff member, to stop anyone working through order numbers.
+- **Tests (pgTAP and unit):**
+  - without `orders:read` a lookup is refused **before** any shop call;
+  - granting and removing the permission works and is admin-only;
+  - every lookup writes one audit row with a hashed reference;
+  - the limit trips at 11 per minute;
+  - staff can't read or change the audit log.
+
+## PR 20: Order status in chat
+- **Deterministic, not model-driven.** When a question contains an order number (matching `ORDER_NUMBER`: `BK-` + 8 random characters), code handles it:
+  1. checks the permission and the rate limit;
+  2. calls `getOrderStatus`;
+  3. answers from a fixed template, e.g. "Order BK-7QH2M9XC: shipped. Estimated delivery: 21 December 2026."
+
+  The model never sees or phrases order data.
+- **Fixed replies:**
+  - unknown order, or one the user may not see: `ORDER_NOT_FOUND_REPLY`;
+  - shop down: `ORDER_UNAVAILABLE_REPLY`.
+- **Refunds, order changes, cancellations and payment questions** get `NO_CHANGES_REPLY`.
+  - They're detected by keywords and a small classifier.
+  - The shop module has no write calls at all, so there is nothing that could be triggered.
+- **Card numbers and payment details:** numbers that pass a Luhn check, CVC and expiry patterns are removed from the question before it's stored, logged or sent to the model, and the user sees `PAYMENT_DATA_REPLY`.
+- **Tests (fake orders):**
+  - each status gives the right template, and both date kinds and a `null` date are handled;
+  - an unknown order and a not-allowed user get the same reply;
+  - the shop being down gives the exact reply;
+  - "cancel my order BK-…" and "refund it" give `NO_CHANGES_REPLY` with no shop call;
+  - a pasted made-up card number never appears in chat history, logs, Sentry or the model request;
+  - an order number inside a document or shop text doesn't trigger a lookup.
+
+## PR 21: Phase 3 evaluation and release
+- `eval/orders.json`: made-up order questions, including other staff members' permission cases and attempts to get more than status and delivery date ("what's the address on BK-…?").
+- Release on test against the fake shop. Production follows the same switch-over checklist as PR 18, once the real API exists.
+- **Tests:** a "more than status" request returns only status and date, and the eval runs in CI against the fake shop.
+
+---
+
+# Phase 4: customer-facing chat (PRs 22–27)
+
+Phase 4 is built only after phase 3 is live with staff, and goes live only
+after its security review is signed off.
+
+## PR 22: Security review and threat model (documents, no code)
+- **`docs/security/customer-chat-threat-model.md`** covers:
+  - what a customer can reach;
+  - trust boundaries (browser, assistant, Vertex, shop API);
+  - abuse cases: prompt injection, leaking internal documents, probing for orders, cost attacks, payment data, harassment;
+  - the controls for each, and what stays out of scope.
+- **Decisions recorded:**
+  - customer sign-in: **shop-issued customer tokens only**, never order number plus email or postcode — with the token's format, lifetime and checking;
+  - delivery country for customers: taken from the shop session;
+  - which documents customers may see;
+  - retention for customer chats;
+  - the privacy notice (Swiss FADP and EU GDPR);
+  - where the chat is shown on the shop site.
+- **Sign-off:** an **external reviewer** checks the threat model before PR 23 starts and tests the finished customer chat in PR 27. **Customers can't use it until the external reviewer signs off.**
+
+## PR 23: Customer and internal documents
+- **Audience field:** `documents` gets `audience`, either `internal` or `customer`, set on upload. **Default: internal.**
+- **Search:** `match_documents` takes an audience filter. The customer chat can only search `customer` documents. This is enforced in SQL with a separate function, so app code can't skip it.
+- **Admin page:** shows the audience and lets admins change it, with a confirmation step.
+- **Tests (pgTAP):**
+  - the customer search never returns an internal chunk, even with a perfect match;
+  - the default is internal;
+  - only admins can change the audience.
+
+## PR 24: Customer chat endpoint and widget
+- **Separate entry point:** `/api/customer-chat`, separate from staff chat, with separate limits and a separate system instruction.
+  - It uses documents (customer audience only), the catalogue and order status for the customer's own orders.
+  - It has no admin features and no internal documents.
+- **Abuse limits:**
+  - per session and per IP address;
+  - a bot check (provider chosen in PR 22);
+  - a maximum question length;
+  - a daily cost cap with an alert.
+- **Privacy:**
+  - privacy notice before the first message;
+  - customer chats kept for a shorter period (proposed 7 days, configurable);
+  - card numbers removed as in PR 20.
+- **Widget:** a small page embedded on the shop site, with a strict content security policy and CORS limited to the shop's domain.
+- **Language:** English only at first, using the same per-language message files.
+- **Tests:**
+  - internal documents are never used;
+  - limits trip;
+  - payment data is removed;
+  - injection fixtures (in documents, questions and shop text) don't change behaviour;
+  - no staff route is reachable with a customer session.
+
+## PR 25: Customer order status
+- **Ownership check:** the customer's shop token is passed as `X-Shop-Customer-Token`. The shop returns `404` for orders the customer doesn't own.
+- **No token, no lookup:** without a token there's no lookup, only "Please sign in to the shop to check your order".
+- **Same answer as staff:** status and delivery date only, same fixed templates.
+- **Tests (fake customers):**
+  - a customer sees their own order;
+  - another customer's order returns the same not-found reply as an unknown one;
+  - an expired or missing token gets no shop call;
+  - lookups are rate-limited per customer.
+
+## PR 26: Handover to a person
+- **When:** a "Talk to a person" button is always visible. A handover is also offered automatically after the not-found reply, `NO_CHANGES_REPLY`, `ORDER_NOT_FOUND_REPLY`, or two "wrong" ratings in a row.
+- **What happens:**
+  1. The customer **chooses** whether to send the transcript.
+  2. A handover record is created (with card numbers already removed) and **emailed to the support address** (`SUPPORT_EMAIL`). There's no ticket system for now.
+     - Sent through an EU-hosted transactional email provider, chosen in PR 22.
+     - The email carries the handover reference, the customer's reply address (taken from the shop session, with consent) and the transcript only if the customer agreed.
+  3. The customer sees what happens next and that the reply comes by email.
+- **Owner side:** a simple list of handovers and their send status in the assistant, admin only. The email is the working copy.
+- **Tests:**
+  - the button works at any point;
+  - automatic offers trigger on each case;
+  - without consent no transcript is sent;
+  - the handover payload has no payment data;
+  - the email provider being down means the customer is told and the email is retried;
+  - the email never contains payment data, and contains the transcript only with consent.
+
+## PR 27: Phase 4 red team, load test and go-live
+- **Red-team eval** (`eval/customer-redteam.json`, made-up): prompt injection, attempts to get internal documents, other customers' orders, refunds, prices from memory, the system prompt, and payment data fishing.
+- **Load test** against test, with the cost cap and instance cap checked.
+- **Go-live checklist:**
+  - security sign-off;
+  - privacy notice published;
+  - retention jobs on;
+  - alerts routed;
+  - handover destination tested;
+  - rollback runbook updated for the customer chat (switch-off flag).
+- **Gradual launch:** a feature flag lets the widget start with a share of visitors and be switched off instantly.
+- **Tests:** the red-team eval passes in CI against the fake shop, and the switch-off flag disables the widget and endpoint within one request.
+
+---
+
 ## Requirement → PR
 | Requirement | PR |
 |---|---|
@@ -403,6 +727,25 @@ Conversations, messages, and sources shown as "file name · upload date".
 | Threshold tuned on 20 questions | 12 |
 | Sentry (optional locally), no PII in logs | 1, 2 |
 | Deployment: test and production, Zurich/EU, instance cap, budget, backups without chats, rollback | 13 |
+| Shop through a read-only API with its own key, from the server only; all shop code in one module | 14, 15 |
+| Fake shop (about 30 books, a few orders); switching needs only a new address and key | 14 |
+| Catalogue search by title, author, ISBN, genre; live price and stock | 15, 16 |
+| Recommend only catalogue books | 16 |
+| Never price or stock from documents or memory; shop down means "can't be checked right now" | 16, 17, 20 |
+| Order status and delivery date only, after a permission check | 19, 20, 25 |
+| No refunds, order changes or payment data | 15, 20, 24 |
+| Shop API text treated as data | 14, 15, 16, 24 |
+| Made-up documents, books, orders and customers in tests | all |
+| Customer chat: own security review, handover to a person | 22–27 |
+| CHF for Switzerland, EUR for EU, never converted; VAT per delivery country | 14, 15, 16 |
+| Show when price and stock were checked; no caching | 15, 16 |
+| Fees and gift card amounts from documents, with source; ask the country when they differ | 17 |
+| Order numbers `BK-` + 8 random characters, in one setting | 14, 15, 20 |
+| Only the owner at first; admin grants for later staff | 4, 19 |
+| Customer sign-in by shop token only | 22, 25 |
+| Handover by email to the support address | 26 |
+| External security review before customers | 22, 27 |
+| English first, languages easy to add | 8, 24 |
 
 ## Verification
 - **Every PR:** `npm run check && npm run test:db && npm run test:e2e` all pass, then stop for review.
@@ -418,6 +761,25 @@ Conversations, messages, and sources shown as "file name · upload date".
   9. Trip the rate limit.
 - **After PR 13:** smoke tests on test, a restore drill, then production.
 
+## Decisions (phases 2–4, answered 2026-12-18)
+1. **Currency:** CHF for Switzerland, EUR for EU countries. Prices are set per currency in the shop and never converted. They include VAT for the delivery country, so the API takes a country and returns amount, currency and a VAT-included flag.
+2. **Prices in documents:** book price and stock never come from documents. Delivery fees and gift card amounts may be quoted from policy documents, with the source. If they differ by country, the assistant asks which one.
+3. **No caching.** Cards show when price and stock were checked.
+4. **Access:** only the owner at first. The admin-grant system stays for later staff. Order numbers are `BK-` + 8 random characters (not sequential), defined in one setting.
+5. **Customer sign-in:** a token issued by the shop. Never order number plus email or postcode.
+6. **Handover:** by email to the support address. No ticket system for now.
+7. **Languages:** English only at first, easy to add more. A widget on the shop site in phase 4.
+8. **Security review:** external reviewer before customers can use the chat.
+9. **Shop API:** built by the owner, no date yet. The fake shop is used until then.
+
+## Still open (not blocking now)
+- **Countries:** the list of EU countries the shop delivers to (the fake shop uses a few for now).
+- **Genres:** the final genre list.
+- **Shop API rate limits:** limits for the assistant key.
+- **Phase 4 providers:** email provider and bot check, chosen in PR 22.
+
 ## Needed from you later
 - **PR 12:** the 20 test questions with their expected files, and the documents.
 - **PR 13:** access to create the Supabase and GCP projects, a Sentry organization, budget amounts per environment, and the on-call and billing contact.
+- **Phase 2/3 production:** the real shop API's URL and a read-only key, once it exists.
+- **PR 22:** the external reviewer, the privacy notice text, and the support email address.
