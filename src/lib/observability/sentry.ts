@@ -59,6 +59,12 @@ export function initSentry(
     // carry URLs, query text or screen contents.
     tracesSampleRate: 0,
     beforeSendLog: () => null,
+    // No session tracking. Session messages skip beforeSend, so the scrubber
+    // never sees them, and they carry the user and IP address. Found by
+    // sentry.test.ts on CI, where GitHub's environment switched them on.
+    integrations: (defaults) => defaults.filter((i) => i.name !== "ProcessSession"),
+    // Client reports (counts of dropped events) aren't needed for alerts.
+    sendClientReports: false,
     ...(overrides.transport ? { transport: overrides.transport } : {}),
   });
   enabled = true;
