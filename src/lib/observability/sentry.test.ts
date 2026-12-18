@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { logger } from "./logger";
 import { flushSentry, initSentry, isSentryEnabled } from "./sentry";
 
@@ -22,13 +22,27 @@ const JOB_ID = "3f2b8c1e-9d4a-4b6f-8e2d-7c1a5b9e0f34";
 
 afterEach(async () => {
   await Sentry.close();
+  vi.unstubAllEnvs();
 });
+
+/** Item types in an envelope: header line, then item header and payload pairs. */
+function itemTypes(envelope: string): string[] {
+  const lines = envelope.trim().split("\n").slice(1);
+  return lines.filter((_, i) => i % 2 === 0).map((line) => JSON.parse(line).type);
+}
 
 describe("initSentry", () => {
   it("stays off without a DSN (allowed locally)", () => {
     expect(initSentry({ APP_ENV: "local", SENTRY_DSN: undefined })).toBe(false);
     expect(isSentryEnabled()).toBe(false);
     expect(Sentry.getClient()).toBeUndefined();
+  });
+
+  it("turns off session tracking, whose messages skip the scrubber", () => {
+    const { transport } = recordingTransport();
+    initSentry({ APP_ENV: "prod", SENTRY_DSN: FAKE_DSN }, { transport });
+    expect(Sentry.getClient()!.getIntegrationByName("ProcessSession")).toBeUndefined();
+    expect(Sentry.getClient()!.getOptions().sendClientReports).toBe(false);
   });
 
   it("turns on with a DSN and collects no personal data automatically", () => {
@@ -49,7 +63,14 @@ describe("initSentry", () => {
     });
   });
 
-  it("sends an alert with personal data removed, end to end", async () => {
+  // GitHub Actions sets GITHUB_SHA and other variables that change what the
+  // SDK sends (on CI it added session messages that skip the scrubber), so the
+  // check runs both with and without them.
+  it.each([
+    ["a plain environment", {}],
+    ["a CI environment", { CI: "true", GITHUB_ACTIONS: "true", GITHUB_SHA: "0123456789abcdef0123456789abcdef01234567" }],
+  ])("sends an alert with personal data removed, end to end, in %s", async (_name, ciEnv: Record<string, string>) => {
+    for (const [key, value] of Object.entries(ciEnv)) vi.stubEnv(key, value);
     const { sent, transport } = recordingTransport();
     initSentry({ APP_ENV: "test", SENTRY_DSN: FAKE_DSN }, { transport });
 
@@ -61,7 +82,10 @@ describe("initSentry", () => {
     } as never);
     await flushSentry();
 
+    // Exactly one envelope, holding only the error event: no sessions, client
+    // reports or anything else that bypasses the scrubber.
     expect(sent).toHaveLength(1);
+    expect(itemTypes(sent[0])).toEqual(["event"]);
     // The envelope is real SDK output: header, item header, event JSON.
     const event = JSON.parse(sent[0].trim().split("\n")[2]);
     expect(event.user).toEqual({ id: "0b7c2d4e-1111-4222-8333-944455556666" });
