@@ -1,9 +1,13 @@
 name: CI
 
+# Runs on every pull request (any target branch), every push to main, and on
+# demand from the Actions tab ("Run workflow"). Nothing runs if GitHub Actions
+# is turned off in the repository settings (Settings > Actions > General).
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
