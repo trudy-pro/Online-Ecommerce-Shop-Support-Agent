@@ -472,7 +472,7 @@ of 90% hit rate and 60% fallback accuracy for now, to be raised then.
   - the metrics are checked on a synthetic set;
   - the opt-in live eval guards the chosen threshold.
 
-## PR 13 (demo): Vercel Hobby + Supabase Free learning demo ✅ built, awaiting review
+## PR 13 (demo): Vercel Hobby + Supabase Free learning demo ✅ merged
 Decided 2026-12-19: before the Google Cloud release below, a small personal,
 non-commercial demo with made-up data only. Plan, steps and costs:
 `docs/deploy-demo.md`. Nothing is created by the code; you do the steps.
