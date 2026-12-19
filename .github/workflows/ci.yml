@@ -41,7 +41,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx supabase start
+      - run: scripts/ci-supabase-start.sh
       - run: npm run test:db
       # Sign-in, invite and role tests against the same local stack.
       - run: npm run test:integration
@@ -60,7 +60,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       # Sign-in tests need the local Supabase stack (made-up users only).
-      - run: npx supabase start
+      - run: scripts/ci-supabase-start.sh
       - run: npm run test:e2e
       - if: always()
         run: npx supabase stop --no-backup
