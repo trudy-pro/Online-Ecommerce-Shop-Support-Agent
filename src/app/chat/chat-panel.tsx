@@ -5,9 +5,11 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { CHAT, TIME_ZONE } from "@/config/assistant";
 import { messages } from "@/config/messages";
 import { ui } from "@/components/ui";
+import type { Rating } from "@/lib/chat/store";
+import { FeedbackButtons } from "./feedback-buttons";
 
 type Source = { file_name: string; uploaded_at: string };
-type Turn = { id: string; question: string; answer: string | null; sources: Source[] };
+type Turn = { id: string; question: string; answer: string | null; sources: Source[]; rating?: Rating | null };
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: TIME_ZONE });
 
@@ -107,6 +109,7 @@ export function ChatPanel({
                 </div>
               )}
             </div>
+            {t.answer !== null && <FeedbackButtons chatHistoryId={t.id} initial={t.rating ?? null} />}
           </li>
         ))}
       </ol>

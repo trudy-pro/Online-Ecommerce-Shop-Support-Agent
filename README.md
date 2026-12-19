@@ -41,6 +41,10 @@ come only from the uploaded documents, with each source shown as
 
 Conversations are private to each person and listed on the left.
 
+Under each answer, mark it **Used**, **Edited** or **Wrong**. You can change
+your choice later. Admins see the counts per week at **Feedback**
+(http://localhost:3000/admin/feedback), never the questions or who rated.
+
 Each person can ask 20 questions a minute and 300 a day, and upload 20 files
 an hour. Over the limit, the page says when to try again.
 

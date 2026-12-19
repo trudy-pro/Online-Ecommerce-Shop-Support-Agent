@@ -393,7 +393,7 @@ Conversations, messages, and sources shown as "file name · upload date".
 - **History:** saved, and the logger never receives question text.
 - **End to end:** Playwright with AI mocked.
 
-## PR 9: Per-user rate limits ✅ built, awaiting review
+## PR 9: Per-user rate limits ✅ merged
 **As built:** the limits are stored in the database (`rate_limit_rules`), so a
 caller can't pass their own numbers; `RATE_LIMITS` in `src/config/assistant.ts`
 has the same values and a test keeps them in step. `check_rate_limit(bucket)`
@@ -412,7 +412,14 @@ purged daily at 03:17 by pg_cron.
   - API returns 429 and the header;
   - an upload over the limit is rejected before any work starts.
 
-## PR 10: Pilot feedback buttons
+## PR 10: Pilot feedback buttons ✅ built, awaiting review
+**As built:** ratings are written only through `rate_answer(answer, rating)`,
+which acts for `auth.uid()` and accepts only the caller's own answers (anything
+else gets the same "not found"). Each person reads only their own ratings.
+Admins don't read rating rows at all: `/admin/feedback` calls
+`feedback_weekly()`, which returns counts per week (Zurich time) and rating
+only, never questions, answers or who rated. The buttons sit below each answer
+and show the saved choice after a reload.
 - `answer_feedback` table:
   - columns `chat_history_id` (on delete **set null**), `user_id`, `rating used|edited|wrong`, `created_at`;
   - unique per answer and user (upsert);

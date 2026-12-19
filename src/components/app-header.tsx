@@ -26,6 +26,9 @@ export async function AppHeader() {
             <Link href="/admin/documents" className="hover:underline">
               {m.documents}
             </Link>
+            <Link href="/admin/feedback" className="hover:underline">
+              {m.feedback}
+            </Link>
             <Link href="/admin/users" className="hover:underline">
               {m.users}
             </Link>
