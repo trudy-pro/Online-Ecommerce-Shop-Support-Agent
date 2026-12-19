@@ -1,17 +1,13 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-import type { LocalSupabase } from "../test/local-supabase";
+import { admin, local, signInAs as createAndSignIn } from "./helpers";
 
 // Upload flow against the local Supabase stack, with fake AI (AI_FAKE=1 in
 // playwright.config.ts): nothing goes to Google. Users and documents are made up.
-const local: LocalSupabase | null = process.env.E2E_SUPABASE ? JSON.parse(process.env.E2E_SUPABASE) : null;
 test.skip(!local, "Local Supabase isn't running (npm run db:start)");
 
-const admin = local
-  ? createClient(local.apiUrl, local.secretKey, { auth: { persistSession: false, autoRefreshToken: false } })
-  : null!;
 const created: string[] = [];
 const fileNames: string[] = [];
 const SAMPLES = join(process.cwd(), "docs", "sample-documents");
@@ -25,22 +21,8 @@ test.afterAll(async () => {
 });
 
 async function signInAs(page: Page, role?: "admin") {
-  const email = `e2e-upload-${randomUUID().slice(0, 8)}@example.com`;
-  const password = randomBytes(18).toString("base64url");
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    app_metadata: role ? { role } : {},
-  });
-  if (error) throw error;
-  created.push(data.user.id);
-  await page.goto("/login");
-  const f = page.getByRole("form", { name: "Sign in" });
-  await f.getByLabel("Email").fill(email);
-  await f.getByLabel("Password").fill(password);
-  await f.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByTestId("signed-in-as")).toBeVisible();
+  const user = await createAndSignIn(page, role ?? "staff", "e2e-upload");
+  created.push(user.id);
 }
 
 const uploadForm = (page: Page) => page.getByRole("form", { name: "Upload a document" });
@@ -49,7 +31,6 @@ const uploadForm = (page: Page) => page.getByRole("form", { name: "Upload a docu
 async function chooseFile(page: Page, sample: string, buffer?: Buffer) {
   const name = `e2e-${randomUUID().slice(0, 8)}-${sample}`;
   fileNames.push(name);
-  const { readFileSync } = await import("node:fs");
   await uploadForm(page)
     .getByLabel("File")
     .setInputFiles({ name, mimeType: "application/octet-stream", buffer: buffer ?? readFileSync(join(SAMPLES, sample)) });
