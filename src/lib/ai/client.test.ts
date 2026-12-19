@@ -127,3 +127,17 @@ describe("fake AI mode (AI_FAKE=1, local tests only)", () => {
     expect(options.httpOptions?.fetch).not.toBe(fetch);
   });
 });
+
+describe("fake AI second guard", () => {
+  it.each(["test", "prod"])("refuses to answer when APP_ENV=%s, even if a fake client exists", async (APP_ENV) => {
+    const { fakeAiFetch, FakeAiNotAllowedError } = await import("./fake-mode");
+    vi.stubEnv("APP_ENV", APP_ENV);
+    try {
+      await expect(fakeAiFetch("https://generativelanguage.googleapis.com/v1/models/x:batchEmbedContents", { body: "{}" })).rejects.toBeInstanceOf(
+        FakeAiNotAllowedError,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

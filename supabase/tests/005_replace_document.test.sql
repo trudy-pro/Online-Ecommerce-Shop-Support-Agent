@@ -1,5 +1,8 @@
 -- PR 3: replace_document swaps a file's chunks in one go, for admins only.
 begin;
+-- Start from empty tables, so rows from using the app locally don't change
+-- the counts. Everything here is rolled back at the end: local data is kept.
+delete from public.documents;
 select plan(14);
 
 insert into auth.users (id, email, raw_app_meta_data) values

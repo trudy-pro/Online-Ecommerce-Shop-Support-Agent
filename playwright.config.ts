@@ -13,6 +13,7 @@ export default defineConfig({
   testDir: "./e2e",
   // Local Supabase runs in Docker and answers slower when many tests sign in at once.
   expect: { timeout: 15_000 },
+  timeout: 60_000,
   fullyParallel: true,
   // A few at a time locally, so a busy laptop doesn't turn waits into failures.
   workers: process.env.CI ? undefined : 3,

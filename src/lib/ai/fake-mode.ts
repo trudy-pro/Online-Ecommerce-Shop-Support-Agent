@@ -18,7 +18,16 @@ function fakeVector(seed: string): number[] {
   return values.map((v) => v / norm);
 }
 
+export class FakeAiNotAllowedError extends Error {
+  constructor() {
+    super("fake_ai_not_allowed");
+    this.name = "FakeAiNotAllowedError";
+  }
+}
+
 export const fakeAiFetch: typeof fetch = async (input, init) => {
+  // Second guard, after env.ts: never answer with made-up vectors outside local.
+  if ((process.env.APP_ENV ?? "local") !== "local") throw new FakeAiNotAllowedError();
   const url = new URL(input instanceof Request ? input.url : String(input));
   if (!/:(batchEmbedContents|embedContent)$/.test(url.pathname)) {
     return Response.json({ error: { code: 501, message: "fake AI mode answers embedding requests only" } }, { status: 501 });

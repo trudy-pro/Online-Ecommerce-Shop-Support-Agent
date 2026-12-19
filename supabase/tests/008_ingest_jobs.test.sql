@@ -1,6 +1,10 @@
 -- PR 6: upload jobs. Admins can read them, nobody else; only the server
 -- (service role) writes, claims jobs and stores a job's chunks.
 begin;
+-- Start from empty tables, so rows from using the app locally don't change
+-- the counts. Everything here is rolled back at the end: local data is kept.
+delete from public.documents;
+delete from public.ingest_jobs;
 select plan(22);
 
 insert into auth.users (id, email, raw_app_meta_data) values

@@ -10,7 +10,8 @@ const MAX_MB = MAX_UPLOAD_BYTES / (1024 * 1024);
 export const en = {
   appName: "Support Assistant",
   aiKeyModeBanner: "Gemini API key mode: made-up documents only. Never upload real company or customer documents here.",
-  aiFakeModeBanner: "Fake AI mode: search vectors are made up and nothing is sent to Google. For local tests only.",
+  aiFakeModeTitle: "Fake AI mode",
+  aiFakeModeBanner: "Search results and answers are made up and nothing is sent to Google. For local tests only, never for real use.",
   nav: {
     home: "Home",
     users: "Users",

@@ -10,9 +10,17 @@ export async function AiModeBanner() {
   await connection();
   const mode = getServerEnv().AI_MODE;
   if (mode === "vertex") return null;
+  if (mode === "fake") {
+    return (
+      <div role="alert" data-testid="fake-ai-banner" className="bg-red-700 px-6 py-2 text-center text-sm text-white">
+        <strong className="font-semibold uppercase tracking-wide">{messages.aiFakeModeTitle}:</strong>{" "}
+        {messages.aiFakeModeBanner}
+      </div>
+    );
+  }
   return (
     <div role="note" className="bg-amber-100 px-6 py-2 text-center text-sm font-medium text-amber-950">
-      {mode === "fake" ? messages.aiFakeModeBanner : messages.aiKeyModeBanner}
+      {messages.aiKeyModeBanner}
     </div>
   );
 }

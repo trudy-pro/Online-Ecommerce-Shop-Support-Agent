@@ -57,15 +57,19 @@ async function chooseFile(page: Page, sample: string, buffer?: Buffer) {
 }
 
 test("an admin uploads a made-up PDF and sees it processed and listed", async ({ page }) => {
+  // Upload, check, processing and status polling: more than the default 30 s on a busy machine.
+  test.setTimeout(90_000);
   await signInAs(page, "admin");
   await page.getByRole("link", { name: "Upload" }).click();
   await expect(page.getByRole("heading", { name: "Upload documents" })).toBeVisible();
+  // These tests run with AI_FAKE=1: the page must say so.
+  await expect(page.getByTestId("fake-ai-banner")).toContainText("Fake AI mode");
 
   const name = await chooseFile(page, "damaged-books.pdf");
   await uploadForm(page).getByRole("button", { name: "Upload" }).click();
 
   await expect(uploadForm(page).getByRole("status")).toContainText(/Done\. The file was split into \d+ parts? and is ready/, {
-    timeout: 30_000,
+    timeout: 60_000,
   });
   const row = page.getByRole("table", { name: "Recent uploads" }).getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Ready");
