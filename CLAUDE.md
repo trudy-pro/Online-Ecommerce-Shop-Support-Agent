@@ -22,9 +22,11 @@ modelled on.
   `eu` (EU multi-region endpoint `aiplatform.eu.rep.googleapis.com`) for every
   model. Never `global`, never a missing location (the SDK then defaults to
   `global`). Note: `eu` processes in EU member states, not in Switzerland.
-- Local only: `GEMINI_API_KEY` switches to the Gemini Developer API with the same
+- Local and demo only: `GEMINI_API_KEY` switches to the Gemini Developer API with the same
   models and settings. Made-up documents only. Refused when APP_ENV is test or prod.
 - Hosting: Cloud Run europe-west6 (Zurich); Supabase eu-central-2 (Zurich).
+  A personal learning demo (`APP_ENV=demo`) may run on Vercel Hobby (`fra1`) +
+  Supabase Free (Zurich) with made-up data only: `docs/deploy-demo.md`.
 - Sentry for error alerts (EU region). Optional locally.
 - The shop is a separate app of ours. The assistant reaches it only through its
   read-only API (`SHOP_API_URL`, `SHOP_API_KEY`), from the server. For
@@ -43,6 +45,8 @@ modelled on.
 - `npm run uploads:sweep`: deletes raw uploads no longer needed, marks abandoned upload jobs failed
 - `npm run samples`: rewrites the made-up sample documents in `docs/sample-documents/`
 - `npm run eval:threshold [-- --sample]`: sweeps `MATCH_THRESHOLD` over `eval/` (see `eval/README.md`); real embeddings, nothing stored
+- `npm run deploy:check`: checks the demo deployment (reads `.env.demo`, git-ignored)
+- `npm run users:demo -- invite <email> [--admin] [--link]`: manage demo accounts (`.env.demo`)
 - `npm run alert:test`: sends a test alert with made-up personal data (dry run
   without `SENTRY_DSN`) and shows what Sentry receives
 
@@ -119,7 +123,9 @@ modelled on.
   fixtures, evals and the fake shop are invented. Never use real customer data,
   real orders or real shop exports.
 - **Real documents only go through Vertex AI `eu`.** With `GEMINI_API_KEY`
-  (local only) use made-up documents, never real company or customer data.
+  (local and demo only) use made-up documents, never real company or customer data.
+- **Demo (`APP_ENV=demo`)** is made-up data only, invited users only, with
+  lower limits (`DEMO_SETTINGS`). Never relax test or prod rules for it.
 - **No personal data in logs or alerts.** Do not log question text, document
   text, file names or emails. Log ids, counts, durations and error codes only.
   - Log only through `logger` (`src/lib/observability/logger.ts`); never

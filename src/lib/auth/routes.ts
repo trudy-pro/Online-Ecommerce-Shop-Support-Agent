@@ -4,7 +4,13 @@
  * This is only the first gate (in the proxy). Every page and handler checks
  * the user again itself.
  */
-const PUBLIC_PATHS = new Set(["/login", "/auth/confirm", "/auth/invalid-link"]);
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/auth/confirm",
+  "/auth/invalid-link",
+  // Called by Vercel Cron, not a person: the route checks CRON_SECRET itself.
+  "/api/internal/cleanup-uploads",
+]);
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname);

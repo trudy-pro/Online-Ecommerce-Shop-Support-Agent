@@ -27,6 +27,7 @@ export const POST = withRoute("/api/admin/invite", async (request: Request) => {
       ? Response.json({ error: "already_registered", message: messages.errors.alreadyRegistered }, { status: 409 })
       : Response.json({ error: "invite_failed", message: messages.errors.inviteFailed }, { status: 502 });
   }
-  logger.info("admin.invited", { userId: actor.id });
-  return Response.json({ ok: true }, { status: 201 });
+  logger.info("admin.invited", { userId: actor.id, outcome: result.link ? "link" : "email" });
+  // The link (demo/local link mode) is a one-time credential: shown once, never cached.
+  return Response.json(result.link ? { ok: true, link: result.link } : { ok: true }, { status: 201, headers: { "cache-control": "no-store" } });
 });

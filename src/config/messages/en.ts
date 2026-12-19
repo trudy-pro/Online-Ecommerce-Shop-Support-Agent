@@ -10,6 +10,8 @@ const MAX_MB = MAX_UPLOAD_BYTES / (1024 * 1024);
 export const en = {
   appName: "Support Assistant",
   aiKeyModeBanner: "Gemini API key mode: made-up documents only. Never upload real company or customer documents here.",
+  demoTitle: "Demo",
+  demoBanner: "Made-up data only. Never enter real company, customer or personal data, or card numbers.",
   aiFakeModeTitle: "Fake AI mode",
   aiFakeModeBanner: "Search results and answers are made up and nothing is sent to Google. For local tests only, never for real use.",
   /**
@@ -98,6 +100,12 @@ export const en = {
     submit: "Send invite",
     submitting: "Sending…",
     sent: "Invite sent.",
+    linkCreated: "Invite link created. Send it to this person yourself; it works once.",
+    linkLabel: "Invite link",
+    linkHint:
+      "Anyone with this link can choose the password for this account, so send it only to this person, by a private message. It expires after the time set in Supabase.",
+    copy: "Copy link",
+    copied: "Copied",
     listTitle: "People with access",
     role: "Role",
     status: "Status",

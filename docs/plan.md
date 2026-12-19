@@ -450,7 +450,9 @@ documented in `docs/data-retention.md`.
   - setting 7 changes the cut-off;
   - feedback rows survive with `chat_history_id` null.
 
-## PR 12: Tune `MATCH_THRESHOLD` on your 20 test questions ✅ tooling built, awaiting review and your questions
+## PR 12: Tune `MATCH_THRESHOLD` on your 20 test questions ✅ merged (tooling)
+**Decision 2026-12-19:** keep `MATCH_THRESHOLD` at 0.6 for now. Re-run
+`npm run eval:threshold` once your own questions exist.
 **As built:** `npm run eval:threshold` embeds the set in memory (nothing goes
 into the database), with the same checks, parser, chunker and embedding as an
 upload, and matches exactly like `match_documents`. Your set lives in
@@ -470,7 +472,38 @@ of 90% hit rate and 60% fallback accuracy for now, to be raised then.
   - the metrics are checked on a synthetic set;
   - the opt-in live eval guards the chosen threshold.
 
-## PR 13: Deployment, environments, cost limits, backups, rollback (phase 1 release)
+## PR 13 (demo): Vercel Hobby + Supabase Free learning demo ✅ built, awaiting review
+Decided 2026-12-19: before the Google Cloud release below, a small personal,
+non-commercial demo with made-up data only. Plan, steps and costs:
+`docs/deploy-demo.md`. Nothing is created by the code; you do the steps.
+- **New `APP_ENV=demo`:**
+  - Gemini API key allowed, from a billed project;
+  - fake AI refused;
+  - Sentry optional;
+  - requires an https `APP_URL` and a `CRON_SECRET` of 32+ characters.
+  - Test and prod rules are unchanged (tests check this).
+- **Made-up only:** the demo banner is on every page, including sign-in, and
+  every upload must be ticked as made up, whatever the AI mode.
+- **Uploads without Cloud Tasks:** processing runs in the same function call
+  (`after()`, `maxDuration = 300`).
+  - Demo attempts get 75 s, with 5 s and 15 s waits; a test keeps the worst
+    case plus margin under Vercel Hobby's 300 s.
+  - A daily Vercel Cron calls `/api/internal/cleanup-uploads`, which accepts
+    only CRON_SECRET, in constant-time comparison.
+- **Invites without email:** `INVITE_DELIVERY=link` (local and demo only)
+  shows a one-time invite link to pass on, because Supabase's built-in email
+  only reaches organisation members. `npm run users:demo -- invite … --link`
+  covers the first admin.
+- **Lower limits:** chat 10/minute and 50/day, uploads 5/hour, 7-day chat
+  retention (`DEMO_SETTINGS`, applied with `supabase/demo/demo-settings.sql`;
+  a test keeps them in step).
+- **`npm run deploy:check`:** checks env, that sign-up is off, RLS on every
+  table, purge jobs, limits, retention and the private 10 MB bucket, through a
+  service-role-only `deployment_report()`.
+- **Region:** `vercel.json` pins functions to Frankfurt (`fra1`); the Supabase
+  project is created in Zurich.
+
+## PR 13: Deployment, environments, cost limits, backups, rollback (phase 1 release) (later: Google Cloud)
 ### Environments
 - **Supabase:** two projects (test and production) in eu-central-2.
 - **GCP:** two projects with Cloud Run, Artifact Registry, Cloud Tasks, Cloud Scheduler and Secret Manager in europe-west6. Vertex uses `eu`.

@@ -3,7 +3,7 @@ import { TIME_ZONE } from "@/config/assistant";
 import { messages } from "@/config/messages";
 import { ui } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
-import { getServerEnv } from "@/lib/env";
+import { madeUpConfirmationNeeded } from "@/lib/ingest/api";
 import { uploadErrorMessage } from "@/lib/ingest/error-message";
 import type { IngestJob } from "@/lib/ingest/jobs";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -64,7 +64,7 @@ async function UploadAdmin() {
       <section className={ui.card}>
         <h1 className={ui.title}>{m.title}</h1>
         <p className={`mt-1 mb-6 ${ui.muted}`}>{m.intro}</p>
-        <UploadForm requireMadeUp={getServerEnv().AI_MODE === "gemini-api-key"} />
+        <UploadForm requireMadeUp={madeUpConfirmationNeeded()} />
       </section>
       <section className={ui.card}>
         <h2 className={`${ui.subtitle} mb-4`}>{m.recentTitle}</h2>

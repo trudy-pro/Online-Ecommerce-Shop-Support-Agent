@@ -21,6 +21,10 @@ export const FIELD_RULES = {
   /** How a chat question ended, e.g. answered, not_found, language. */
   outcome: isCode,
   chunkCount: isCount,
+  /** Upload sweeper counts. */
+  kept: isCount,
+  deleted: isCount,
+  staleJobs: isCount,
   attempt: isCount,
   durationMs: isDuration,
   httpStatus: (v: unknown) => isCount(v) && (v as number) >= 100 && (v as number) < 600,
