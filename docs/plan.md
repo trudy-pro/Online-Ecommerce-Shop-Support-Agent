@@ -338,7 +338,7 @@ The raw upload stays until the job **succeeds** or its **last attempt fails**. T
   - deletes files of `done` and `failed` jobs, stale jobs and orphans older than 24 hours.
 - **Replace:** a re-upload replaces the old chunks, and a failed job leaves the old version intact.
 
-## PR 7: Admin document management ✅ built, awaiting review
+## PR 7: Admin document management ✅ merged
 - `document_files` view (`security invoker`): `file_name, uploaded_at, uploaded_by, chunk_count`.
 - `delete_document(file_name)`, admin-only. It checks for an admin itself and
   waits for an upload of the same file being stored at that moment.
@@ -353,7 +353,15 @@ The raw upload stays until the job **succeeds** or its **last attempt fails**. T
   - "Gone from answers" is checked through search here; PR 8 adds a chat
     test that a deleted file is never used or cited.
 
-## PR 8: Chat, fallbacks, language policy, injection safety, sources
+## PR 8: Chat, fallbacks, language policy, injection safety, sources ✅ built, awaiting review
+**As built:** the steps below, plus card numbers removed before anything else
+(pulled forward from PR 20, because the rules apply in every phase: a
+question with a card number gets `PAYMENT_DATA_REPLY`, is stored with the
+number removed, and is never searched or sent to a model). The model is also
+told never to state book prices or stock and that it can't make refunds;
+PR 17 and PR 20 add the code checks for those. Sources are every file among
+the chunks found. Fake AI mode now makes word-based vectors and quotes the
+first document, so the browser tests cover the whole chat without Google.
 ### `POST /api/chat {conversationId, question}` (any signed-in user)
 1. **Language check** against `LANGUAGE_POLICY`, using `tinyld`. Questions under 4 words count as English. An unsupported language gets the exact reply, with no embedding and no model call.
 2. **Search:** embed the question, then `match_documents(emb, TOP_K, MATCH_THRESHOLD)` under the user's session.

@@ -43,3 +43,31 @@ export const INGEST = {
 
 /** Times on screens are shown in the shop's time zone. */
 export const TIME_ZONE = "Europe/Zurich";
+
+/**
+ * Languages questions may be asked in. Others get the fixed language reply,
+ * with no search and no model call. Adding a language means adding its
+ * messages file (src/config/messages/) and its code here.
+ */
+export const LANGUAGE_POLICY = {
+  supported: ["en"] as readonly string[],
+  /** Shorter questions are too short to tell the language reliably: treated as supported. */
+  minWords: 4,
+};
+
+/** How many document chunks a question is answered from. */
+export const TOP_K = 5;
+
+/** Least similarity a chunk needs to count as a match. A guess until PR 12 tunes it. */
+export const MATCH_THRESHOLD = 0.6;
+
+export const CHAT = {
+  /** Earlier question-and-answer pairs of the same conversation sent with a question. */
+  historyTurns: 6,
+  maxQuestionChars: 2000,
+  /** Answer model settings: low temperature, short answers, no tools. */
+  temperature: 0.2,
+  maxOutputTokens: 1024,
+  /** Attempts for an answer, including the first, on 429, 5xx and network errors. */
+  answerAttempts: 2,
+} as const;

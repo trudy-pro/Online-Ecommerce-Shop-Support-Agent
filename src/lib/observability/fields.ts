@@ -17,6 +17,9 @@ export const FIELD_RULES = {
   userId: isUuid,
   documentId: isUuid,
   jobId: isUuid,
+  conversationId: isUuid,
+  /** How a chat question ended, e.g. answered, not_found, language. */
+  outcome: isCode,
   chunkCount: isCount,
   attempt: isCount,
   durationMs: isDuration,
