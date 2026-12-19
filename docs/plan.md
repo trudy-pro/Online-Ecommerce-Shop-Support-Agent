@@ -253,7 +253,7 @@ Numbers can be overridden by env. The embedding model and size live only in
   - an opt-in live smoke test (`RUN_LIVE_EVAL=1`, `npm run test:live`) embeds one made-up sentence through `eu`.
   - the address guard refuses `global`, single regions, the plain `aiplatform` host and plain HTTP, and the client always uses it.
 
-## PR 6: Upload and background ingestion ✅ built (local version), awaiting review
+## PR 6: Upload and background ingestion ✅ merged (local version)
 **Built locally; the Google Cloud parts move to PR 13.** The worker, retry
 rules, sweeper and tests are as described below. What runs differently until
 deployment:
@@ -338,14 +338,20 @@ The raw upload stays until the job **succeeds** or its **last attempt fails**. T
   - deletes files of `done` and `failed` jobs, stale jobs and orphans older than 24 hours.
 - **Replace:** a re-upload replaces the old chunks, and a failed job leaves the old version intact.
 
-## PR 7: Admin document management
+## PR 7: Admin document management ✅ built, awaiting review
 - `document_files` view (`security invoker`): `file_name, uploaded_at, uploaded_by, chunk_count`.
-- `delete_document(file_name)`, admin-only.
-- `/admin/documents`: list, with delete and a confirmation step.
+- `delete_document(file_name)`, admin-only. It checks for an admin itself and
+  waits for an upload of the same file being stored at that moment.
+- `/admin/documents`: list (file, upload date, uploader, number of parts), with
+  delete and a confirmation step. The file name is sent in the request body,
+  never in the URL, so it stays out of access logs.
 - **Tests:**
-  - pgTAP: non-admins can't delete;
-  - the view counts chunks;
-  - Playwright: list, delete, and the file is gone from answers.
+  - pgTAP: non-admins can't delete, not even with an old admin token;
+  - the view counts chunks and uses the caller's rights;
+  - a deleted file is no longer found by `match_documents`;
+  - Playwright: list, cancel, delete, and every chunk is gone.
+  - "Gone from answers" is checked through search here; PR 8 adds a chat
+    test that a deleted file is never used or cited.
 
 ## PR 8: Chat, fallbacks, language policy, injection safety, sources
 ### `POST /api/chat {conversationId, question}` (any signed-in user)

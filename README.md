@@ -41,6 +41,9 @@ replaces the old version.
   (`npm run samples` makes them again).
 - With a `GEMINI_API_KEY`, tick "This is a made-up document": key mode is for
   made-up documents only.
+- **Documents** (http://localhost:3000/admin/documents) lists every uploaded
+  file with its date, uploader and number of parts. Delete asks for
+  confirmation first; a deleted file is no longer used for answers.
 - `npm run uploads:sweep` removes raw uploads that are no longer needed and
   marks abandoned jobs as failed.
 
