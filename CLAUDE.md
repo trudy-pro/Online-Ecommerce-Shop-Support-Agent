@@ -37,6 +37,7 @@ modelled on.
 - `npm run check`: lint, typecheck, unit tests
 - `npm run test:db`: pgTAP (local Supabase must be running)
 - `npm run test:integration`: Vitest against local Supabase (`src/**/*.integration.test.ts`)
+- `npm run test:live`: opt-in, one made-up sentence to Google for real (`RUN_LIVE_EVAL=1`)
 - `npm run users -- invite <email> [--admin]` / `set-role <email> admin|staff`: manage accounts
 - `npm run test:e2e`: Playwright (builds and starts the app on port 3100)
 - `npm run alert:test`: sends a test alert with made-up personal data (dry run
@@ -47,6 +48,7 @@ modelled on.
 - `src/lib/`: server code (`env.ts` validates env; more modules per PR)
 - `src/lib/observability/`: logger, Sentry setup, scrubbing, `withRoute`
 - `src/lib/auth/`: `requireUser`/`requireAdmin` (pages), `requireApiUser`/`requireApiAdmin` (API), roles, invites
+- `src/lib/ai/`: Gemini client (`eu` only, address guard) and embeddings (`EMBEDDING_MODEL`, `EMBEDDING_DIM`)
 - `src/lib/supabase/`: server client (user's session, RLS applies) and admin client (secret key, server only)
 - `src/proxy.ts`: first gate (sign-in redirect, 401, 403 on `/admin/*`); never the only check
 - `src/instrumentation*.ts`: server startup (env check, Sentry, console redaction)

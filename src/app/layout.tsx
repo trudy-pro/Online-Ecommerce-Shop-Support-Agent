@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AiModeBanner } from "@/components/ai-mode-banner";
 import { AppHeader } from "@/components/app-header";
 import { messages } from "@/config/messages";
 import "./globals.css";
@@ -18,6 +19,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // mismatches inside them are still reported.
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col bg-zinc-50 dark:bg-zinc-950" suppressHydrationWarning>
+        <Suspense fallback={null}>
+          <AiModeBanner />
+        </Suspense>
         <Suspense fallback={null}>
           <AppHeader />
         </Suspense>

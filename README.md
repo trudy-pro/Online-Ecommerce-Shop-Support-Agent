@@ -43,5 +43,7 @@ locally: leave `SENTRY_DSN` empty.
 - `npm run test:db`: database tests (pgTAP), local Supabase must be running
 - `npm run test:integration`: sign-in, invite and role tests against local Supabase
 - `npm run test:e2e`: browser tests (Playwright); the sign-in tests need local Supabase
+- `npm run test:live`: sends one made-up sentence to Google for real (needs Vertex AI access or a
+  local `GEMINI_API_KEY`). Off in every other test run.
 
 See `CLAUDE.md` for project rules.

@@ -6,6 +6,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
  */
 export const en = {
   appName: "Support Assistant",
+  aiKeyModeBanner: "Gemini API key mode: made-up documents only. Never upload real company or customer documents here.",
   nav: {
     home: "Home",
     users: "Users",
