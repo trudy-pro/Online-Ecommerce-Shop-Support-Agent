@@ -16,9 +16,14 @@ export async function AppHeader() {
           {messages.appName}
         </Link>
         {user.isAdmin && (
-          <Link href="/admin/users" className="hover:underline">
-            {m.users}
-          </Link>
+          <>
+            <Link href="/admin/upload" className="hover:underline">
+              {m.upload}
+            </Link>
+            <Link href="/admin/users" className="hover:underline">
+              {m.users}
+            </Link>
+          </>
         )}
         <span className="ml-auto truncate text-zinc-600 dark:text-zinc-400" data-testid="signed-in-as">
           {m.signedInAs} {user.email}

@@ -233,7 +233,7 @@ Numbers can be overridden by env. The embedding model and size live only in
 - Passwords: at least 12 characters, in the app and in Supabase Auth (`MIN_PASSWORD_LENGTH`); `password.test.ts` checks both and the screen texts.
 - Production auth settings (sign-up off, password length, the invite email template, SMTP) are applied and checked in PR 13.
 
-## PR 5: AI client and embeddings (`eu`, one model, one size) ✅ built, awaiting review
+## PR 5: AI client and embeddings (`eu`, one model, one size) ✅ merged
 - **`src/lib/ai/client.ts`:**
   - In Vertex mode it creates `new GoogleGenAI({ vertexai: true, project, location: 'eu', httpOptions: { baseUrl: 'https://aiplatform.eu.rep.googleapis.com/' } })`.
   - In `gemini-api-key` mode (local only, already enforced by env) it creates `new GoogleGenAI({ apiKey })`.
@@ -253,7 +253,25 @@ Numbers can be overridden by env. The embedding model and size live only in
   - an opt-in live smoke test (`RUN_LIVE_EVAL=1`, `npm run test:live`) embeds one made-up sentence through `eu`.
   - the address guard refuses `global`, single regions, the plain `aiplatform` host and plain HTTP, and the client always uses it.
 
-## PR 6: Upload and background ingestion
+## PR 6: Upload and background ingestion ✅ built (local version), awaiting review
+**Built locally; the Google Cloud parts move to PR 13.** The worker, retry
+rules, sweeper and tests are as described below. What runs differently until
+deployment:
+- **Queue:** locally, attempts run in the server process after the 202 reply
+  (`src/lib/ingest/local-runner.ts`), waiting 5 s and 15 s between attempts.
+  PR 13 adds the Cloud Tasks queue, the `/api/internal/ingest-worker` route
+  with OIDC checks and the `X-CloudTasks-TaskRetryCount` header, calling the
+  same `processIngestJob`. A job cut off by a local restart is marked
+  `failed: stale` by the sweeper.
+- **Sweeper:** run by hand with `npm run uploads:sweep`. PR 13 adds the
+  `/api/internal/cleanup-uploads` route and the hourly Cloud Scheduler job.
+- **Fake AI for tests:** `AI_FAKE=1` (local only, refused in test and prod)
+  answers embedding requests with made-up vectors, so browser tests upload
+  without Google.
+- **Sample documents:** `docs/sample-documents/` holds four made-up documents
+  (delivery `.txt`, returns `.docx`, damaged books `.pdf`, e-books `.pptx`),
+  made by `npm run samples`.
+
 ### Upload
 - In Gemini API key mode, the upload page has a "This is a made-up document" checkbox that must be ticked (moved here from PR 5).
 - `POST /api/upload/sign` (admin) checks the extension and declared size, then returns a signed upload URL. Storage enforces 10MB.

@@ -39,7 +39,9 @@ modelled on.
 - `npm run test:integration`: Vitest against local Supabase (`src/**/*.integration.test.ts`)
 - `npm run test:live`: opt-in, one made-up sentence to Google for real (`RUN_LIVE_EVAL=1`)
 - `npm run users -- invite <email> [--admin]` / `set-role <email> admin|staff`: manage accounts
-- `npm run test:e2e`: Playwright (builds and starts the app on port 3100)
+- `npm run test:e2e`: Playwright (builds and starts the app on port 3100, with `AI_FAKE=1`)
+- `npm run uploads:sweep`: deletes raw uploads no longer needed, marks abandoned upload jobs failed
+- `npm run samples`: rewrites the made-up sample documents in `docs/sample-documents/`
 - `npm run alert:test`: sends a test alert with made-up personal data (dry run
   without `SENTRY_DSN`) and shows what Sentry receives
 
@@ -48,7 +50,9 @@ modelled on.
 - `src/lib/`: server code (`env.ts` validates env; more modules per PR)
 - `src/lib/observability/`: logger, Sentry setup, scrubbing, `withRoute`
 - `src/lib/auth/`: `requireUser`/`requireAdmin` (pages), `requireApiUser`/`requireApiAdmin` (API), roles, invites
-- `src/lib/ai/`: Gemini client (`eu` only, address guard) and embeddings (`EMBEDDING_MODEL`, `EMBEDDING_DIM`)
+- `src/lib/ai/`: Gemini client (`eu` only, address guard) and embeddings (`EMBEDDING_MODEL`, `EMBEDDING_DIM`).
+  `AI_FAKE=1` (local only) answers with made-up vectors for tests
+- `src/lib/ingest/`: upload checks, parsing, chunking, the worker (`processIngestJob`), local runner, sweeper
 - `src/lib/supabase/`: server client (user's session, RLS applies) and admin client (secret key, server only)
 - `src/proxy.ts`: first gate (sign-in redirect, 401, 403 on `/admin/*`); never the only check
 - `src/instrumentation*.ts`: server startup (env check, Sentry, console redaction)
@@ -61,6 +65,7 @@ modelled on.
 - `src/lib/shop/`: **all** shop code (client, schemas, sanitizing), from PR 15
 - `shop-fake/`: fake shop server with made-up books and orders, from PR 14. Never deployed to production
 - `docs/reference/`: reference material only. Never wire it into the app.
+- `docs/sample-documents/`: four made-up shop documents for trying uploads and for parser tests
 
 ## Rules
 - **This repository is public** (a learning project). Never commit keys,

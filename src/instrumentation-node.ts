@@ -29,5 +29,6 @@ logger.info(initSentry(env) ? "sentry.enabled" : "sentry.disabled");
 // 4. Gemini API key mode (local only; env.ts refuses it in test and prod) is
 //    for made-up documents only. Say so at startup; the UI shows a banner too.
 if (env.AI_MODE === "gemini-api-key") logger.warn("ai.api_key_mode.made_up_documents_only");
+if (env.AI_MODE === "fake") logger.warn("ai.fake_mode.no_real_answers");
 
 export { logger };

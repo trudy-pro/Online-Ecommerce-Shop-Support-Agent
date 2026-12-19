@@ -11,7 +11,11 @@ process.env.E2E_SUPABASE = local ? JSON.stringify(local) : "";
 
 export default defineConfig({
   testDir: "./e2e",
+  // Local Supabase runs in Docker and answers slower when many tests sign in at once.
+  expect: { timeout: 15_000 },
   fullyParallel: true,
+  // A few at a time locally, so a busy laptop doesn't turn waits into failures.
+  workers: process.env.CI ? undefined : 3,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
@@ -29,6 +33,8 @@ export default defineConfig({
       SUPABASE_SECRET_KEY: local?.secretKey ?? "e2e-placeholder",
       GOOGLE_CLOUD_PROJECT: "e2e-placeholder",
       GOOGLE_CLOUD_LOCATION: "eu",
+      // Made-up vectors: uploads are processed without contacting Google.
+      AI_FAKE: "1",
     },
   },
 });

@@ -30,6 +30,20 @@ Change someone's role with `npm run users -- set-role <email> admin` (or
 `staff`). It applies from their next request: the app and the database read
 the role from the account, not from the sign-in token.
 
+## Uploading documents
+Admins upload shop documents at **Upload** (http://localhost:3000/admin/upload):
+PDF, Word (.docx), PowerPoint (.pptx) or plain text, up to 10 MB. The page
+shows the upload progress, then the processing status (waiting, processing,
+retrying, ready or failed, with the reason). A file with the same name
+replaces the old version.
+
+- Four made-up sample documents to try it with are in `docs/sample-documents/`
+  (`npm run samples` makes them again).
+- With a `GEMINI_API_KEY`, tick "This is a made-up document": key mode is for
+  made-up documents only.
+- `npm run uploads:sweep` removes raw uploads that are no longer needed and
+  marks abandoned jobs as failed.
+
 ## Error alerts
 Errors go to Sentry, with personal data removed first. Sentry is optional
 locally: leave `SENTRY_DSN` empty.
@@ -41,8 +55,9 @@ locally: leave `SENTRY_DSN` empty.
 ## Tests
 - `npm run check`: lint, typecheck, unit tests
 - `npm run test:db`: database tests (pgTAP), local Supabase must be running
-- `npm run test:integration`: sign-in, invite and role tests against local Supabase
-- `npm run test:e2e`: browser tests (Playwright); the sign-in tests need local Supabase
+- `npm run test:integration`: sign-in, invite, role and upload tests against local Supabase
+- `npm run test:e2e`: browser tests (Playwright); the sign-in and upload tests need local
+  Supabase. They use fake AI (`AI_FAKE=1`), so nothing goes to Google
 - `npm run test:live`: sends one made-up sentence to Google for real (needs Vertex AI access or a
   local `GEMINI_API_KEY`). Off in every other test run.
 

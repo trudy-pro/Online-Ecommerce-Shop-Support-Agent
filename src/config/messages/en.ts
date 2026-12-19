@@ -1,4 +1,7 @@
+import { INGEST, MAX_CHUNKS_PER_FILE, MAX_UPLOAD_BYTES } from "@/config/assistant";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
+
+const MAX_MB = MAX_UPLOAD_BYTES / (1024 * 1024);
 
 /**
  * Every fixed text users see, in English. Another language is another file
@@ -7,9 +10,11 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 export const en = {
   appName: "Support Assistant",
   aiKeyModeBanner: "Gemini API key mode: made-up documents only. Never upload real company or customer documents here.",
+  aiFakeModeBanner: "Fake AI mode: search vectors are made up and nothing is sent to Google. For local tests only.",
   nav: {
     home: "Home",
     users: "Users",
+    upload: "Upload",
     signOut: "Sign out",
     signedInAs: "Signed in as",
   },
@@ -68,6 +73,61 @@ export const en = {
     statusInvited: "Invited",
     statusActive: "Active",
     empty: "No one yet.",
+  },
+  upload: {
+    title: "Upload documents",
+    intro: `Shop documents for staff answers: delivery, returns, payment, gift cards, e-books. PDF, Word (.docx), PowerPoint (.pptx) or plain text (.txt), up to ${MAX_MB} MB. Uploading a file with the same name replaces the old version.`,
+    formLabel: "Upload a document",
+    file: "File",
+    madeUp: "This is a made-up document",
+    madeUpHint: "Gemini API key mode is for made-up documents only. Never upload real company or customer documents here.",
+    submit: "Upload",
+    another: "Upload another file",
+    recentTitle: "Recent uploads",
+    recentEmpty: "Nothing uploaded yet.",
+    fileName: "File",
+    statusColumn: "Status",
+    when: "Uploaded",
+    chunks: (n: number) => (n === 1 ? "1 part" : `${n} parts`),
+    status: {
+      uploading: (percent: number) => `Uploading… ${percent}%`,
+      checking: "Checking the file…",
+      queued: "Waiting to be processed…",
+      processing: "Reading the file and preparing it for search…",
+      retrying: (attempt: number) =>
+        `Something went wrong on the way. Trying again automatically (attempt ${attempt + 1} of ${INGEST.maxAttempts})…`,
+      done: (n: number) => `Done. The file was split into ${n === 1 ? "1 part" : `${n} parts`} and is ready for questions.`,
+      failed: "Upload failed.",
+    },
+    statusShort: {
+      queued: "Waiting",
+      processing: "Processing",
+      retrying: "Retrying",
+      done: "Ready",
+      failed: "Failed",
+    },
+    /** Shown for each error code (src/lib/ingest/errors.ts). */
+    errors: {
+      no_file: "Choose a file first.",
+      not_made_up: "Tick “This is a made-up document” first. Real documents can't be used in Gemini API key mode.",
+      file_name: "The file name is too long. Rename the file to under 200 characters and try again.",
+      file_missing: "The uploaded file couldn't be found. Please upload it again.",
+      file_empty: "This file is empty.",
+      file_too_large: `This file is larger than ${MAX_MB} MB. Split it into smaller files and upload them separately.`,
+      wrong_type: "This file isn't a real PDF, Word (.docx), PowerPoint (.pptx) or plain text file, or its name ends in the wrong extension.",
+      unreadable: "This file couldn't be read. It may be damaged or password-protected.",
+      no_text: "No text was found in this file. Scanned pages and images can't be read.",
+      too_many_chunks: (n: number) =>
+        `This file would create ${n} chunks; the limit is ${MAX_CHUNKS_PER_FILE}. Split it into smaller files and upload them separately.`,
+      storage_failed: "The file storage didn't respond. Please try again later.",
+      embedding_failed: "The AI service didn't respond, so the file couldn't be prepared for search. Please try again later.",
+      time_budget: "Processing took too long. Please try again later, or split the file into smaller files.",
+      database_failed: "The database didn't respond. Please try again later.",
+      unexpected: "Something went wrong. Please try again.",
+      stale: "Processing stopped before it finished. Please upload the file again.",
+      upload_failed: "The upload didn't go through. Check your connection and try again.",
+      status_failed: "The upload status can't be checked right now. Refresh the page to see it.",
+    },
   },
   errors: {
     signInRequired: "Please sign in.",

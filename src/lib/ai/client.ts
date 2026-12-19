@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI, type GoogleGenAIOptions } from "@google/genai";
 import { VERTEX_LOCATION, getServerEnv, type ServerEnv } from "@/lib/env";
+import { fakeAiFetch } from "./fake-mode";
 
 /**
  * The only places our server may send AI requests to:
@@ -49,6 +50,13 @@ export function aiClientOptions(env: AiEnv, overrides: AiClientOverrides = {}): 
   // Retries are ours (embeddings.ts), so the SDK's own are off: one rule, tested.
   const retryOptions = { attempts: 1 };
 
+  if (env.AI_MODE === "fake") {
+    // Local only: answered by fakeAiFetch, still behind the address guard.
+    return {
+      apiKey: "fake-mode-no-key",
+      httpOptions: { retryOptions, fetch: guardHost(GEMINI_API_HOST, overrides.fetch ?? fakeAiFetch) },
+    };
+  }
   if (env.AI_MODE === "gemini-api-key") {
     return {
       apiKey: env.GEMINI_API_KEY!,

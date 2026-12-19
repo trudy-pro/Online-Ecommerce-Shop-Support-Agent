@@ -18,6 +18,10 @@ describe("AiModeBanner", () => {
     expect(await render("gemini-api-key")).toContain("Gemini API key mode: made-up documents only.");
   });
 
+  it("says so in fake AI mode", async () => {
+    expect(await render("fake")).toContain("Fake AI mode");
+  });
+
   it("shows nothing with Vertex AI", async () => {
     expect(await render("vertex")).toBe("");
   });

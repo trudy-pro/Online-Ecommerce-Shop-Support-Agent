@@ -46,6 +46,10 @@ const schema = z
     // Same models and settings, but no EU residency, so test and prod refuse it.
     GEMINI_API_KEY: optionalString,
 
+    // Local only: "1" makes every AI call answer with made-up vectors, without
+    // contacting Google (end-to-end tests). Test and prod refuse it.
+    AI_FAKE: z.preprocess(blankToUndefined, z.literal("1").optional()),
+
     // Error alerts. Optional locally, required in test and prod.
     SENTRY_DSN: optionalString.pipe(z.url().optional()),
   })
@@ -55,6 +59,11 @@ const schema = z
 
     if (env.APP_ENV !== "local" && !env.SENTRY_DSN) {
       problem("SENTRY_DSN", `is required when APP_ENV=${env.APP_ENV}`);
+    }
+
+    if (env.AI_FAKE) {
+      if (env.APP_ENV !== "local") problem("AI_FAKE", `is not allowed when APP_ENV=${env.APP_ENV}`);
+      return;
     }
 
     if (env.GEMINI_API_KEY) {
@@ -76,8 +85,11 @@ const schema = z
 
 type ParsedEnv = z.infer<typeof schema>;
 
-/** How the app reaches Gemini. "gemini-api-key" exists only when APP_ENV=local. */
-export type AiMode = "vertex" | "gemini-api-key";
+/**
+ * How the app reaches Gemini. "gemini-api-key" and "fake" (no Google at all)
+ * exist only when APP_ENV=local.
+ */
+export type AiMode = "vertex" | "gemini-api-key" | "fake";
 
 export type ServerEnv = ParsedEnv & { AI_MODE: AiMode };
 
@@ -97,7 +109,8 @@ export function parseEnv(raw: Record<string, string | undefined>): ServerEnv {
     );
   }
   const env = result.data;
-  return { ...env, AI_MODE: env.GEMINI_API_KEY ? "gemini-api-key" : "vertex" };
+  const AI_MODE: AiMode = env.AI_FAKE ? "fake" : env.GEMINI_API_KEY ? "gemini-api-key" : "vertex";
+  return { ...env, AI_MODE };
 }
 
 let cached: ServerEnv | undefined;
