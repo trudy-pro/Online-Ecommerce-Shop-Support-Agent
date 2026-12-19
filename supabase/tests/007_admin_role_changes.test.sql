@@ -1,6 +1,9 @@
 -- PR 4: a role change takes effect on the next request, even though the
 -- person's sign-in token (valid for up to 1 hour) still says what it said.
 begin;
+-- Start from empty tables, so rows from using the app locally don't change
+-- the counts. Everything here is rolled back at the end: local data is kept.
+delete from public.documents;
 select plan(12);
 
 insert into auth.users (id, email, raw_app_meta_data) values

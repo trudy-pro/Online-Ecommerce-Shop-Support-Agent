@@ -18,17 +18,23 @@
     "alert:test": "tsx scripts/send-test-alert.ts",
     "users": "tsx scripts/users.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "test:live": "RUN_LIVE_EVAL=1 vitest run src/lib/ai/embeddings.live.test.ts"
+    "test:live": "RUN_LIVE_EVAL=1 vitest run src/lib/ai/embeddings.live.test.ts",
+    "uploads:sweep": "tsx scripts/uploads-sweep.ts",
+    "samples": "tsx scripts/make-sample-documents.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
     "@sentry/nextjs": "^11.28.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
+    "fflate": "^0.8.4",
+    "mammoth": "^1.13.1",
     "next": "16.5.3",
+    "officeparser": "^8.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -42,6 +48,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "fast-check": "^5.0.1",
     "jsdom": "^31.3.0",
     "supabase": "^3.7.0",
     "tailwindcss": "4.3.3",

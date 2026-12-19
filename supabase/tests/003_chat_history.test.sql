@@ -1,5 +1,8 @@
 -- PR 3: each user sees and adds only their own chats.
 begin;
+-- Start from empty tables, so rows from using the app locally don't change
+-- the counts. Everything here is rolled back at the end: local data is kept.
+delete from public.chat_history;
 select plan(10);
 
 insert into auth.users (id, email) values

@@ -104,3 +104,40 @@ describe("the client always sends through the guard", () => {
     expect(options.httpOptions?.retryOptions?.attempts).toBe(1);
   });
 });
+
+describe("fake AI mode (AI_FAKE=1, local tests only)", () => {
+  it("answers embeddings without contacting Google, the same vector for the same text", async () => {
+    const google = fakeGoogle();
+    const realFetch = vi.spyOn(globalThis, "fetch");
+    const client = createAiClient({ AI_MODE: "fake", GOOGLE_CLOUD_PROJECT: undefined, GEMINI_API_KEY: undefined });
+    const a = await embedQuery("Made-up question?", { client, sleep: noSleep });
+    const b = await embedQuery("Made-up question?", { client, sleep: noSleep });
+    const c = await embedQuery("Another made-up question?", { client, sleep: noSleep });
+    expect(a).toHaveLength(EMBEDDING_DIM);
+    expect(a).toEqual(b);
+    expect(a).not.toEqual(c);
+    expect(realFetch).not.toHaveBeenCalled();
+    expect(google.requests).toHaveLength(0);
+  });
+
+  it("still goes through the address guard", () => {
+    const options = aiClientOptions({ AI_MODE: "fake", GOOGLE_CLOUD_PROJECT: undefined, GEMINI_API_KEY: undefined });
+    expect(options.vertexai).toBeUndefined();
+    expect(options.httpOptions?.fetch).toBeTypeOf("function");
+    expect(options.httpOptions?.fetch).not.toBe(fetch);
+  });
+});
+
+describe("fake AI second guard", () => {
+  it.each(["test", "prod"])("refuses to answer when APP_ENV=%s, even if a fake client exists", async (APP_ENV) => {
+    const { fakeAiFetch, FakeAiNotAllowedError } = await import("./fake-mode");
+    vi.stubEnv("APP_ENV", APP_ENV);
+    try {
+      await expect(fakeAiFetch("https://generativelanguage.googleapis.com/v1/models/x:batchEmbedContents", { body: "{}" })).rejects.toBeInstanceOf(
+        FakeAiNotAllowedError,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

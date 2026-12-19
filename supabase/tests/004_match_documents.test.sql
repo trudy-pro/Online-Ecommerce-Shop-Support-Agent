@@ -1,5 +1,8 @@
 -- PR 3: match_documents respects the limit, the order and the threshold.
 begin;
+-- Start from empty tables, so rows from using the app locally don't change
+-- the counts. Everything here is rolled back at the end: local data is kept.
+delete from public.documents;
 select plan(10);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000b1', 'staff@example.com');

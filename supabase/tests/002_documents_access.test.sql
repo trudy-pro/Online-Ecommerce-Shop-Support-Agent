@@ -1,5 +1,8 @@
 -- PR 3: who may read and write documents.
 begin;
+-- Start from empty tables, so rows from using the app locally don't change
+-- the counts. Everything here is rolled back at the end: local data is kept.
+delete from public.documents;
 select plan(14);
 
 -- Made-up users. app_metadata.role on the user's record is what makes an

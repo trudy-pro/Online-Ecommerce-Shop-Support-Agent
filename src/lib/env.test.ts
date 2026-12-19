@@ -147,3 +147,20 @@ describe("parseEnv", () => {
     });
   });
 });
+
+describe("AI_FAKE (made-up vectors, local tests only)", () => {
+  it("is accepted locally, without Google settings, and sets AI_MODE to fake", () => {
+    const env = parseEnv({ ...base, GOOGLE_CLOUD_PROJECT: undefined, GOOGLE_CLOUD_LOCATION: undefined, AI_FAKE: "1" });
+    expect(env.AI_MODE).toBe("fake");
+  });
+
+  it.each(["test", "prod"])("is refused when APP_ENV=%s", (APP_ENV) => {
+    expect(problems({ ...base, APP_ENV, SENTRY_DSN: "https://k@o1.ingest.de.sentry.io/1", AI_FAKE: "1" })).toContainEqual(
+      expect.stringMatching(/^AI_FAKE: is not allowed/),
+    );
+  });
+
+  it("accepts only the value 1", () => {
+    expect(problems({ ...base, AI_FAKE: "yes" })).toContainEqual(expect.stringMatching(/^AI_FAKE/));
+  });
+});
