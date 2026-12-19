@@ -41,6 +41,9 @@ come only from the uploaded documents, with each source shown as
 
 Conversations are private to each person and listed on the left.
 
+Each person can ask 20 questions a minute and 300 a day, and upload 20 files
+an hour. Over the limit, the page says when to try again.
+
 ## Uploading documents
 Admins upload shop documents at **Upload** (http://localhost:3000/admin/upload):
 PDF, Word (.docx), PowerPoint (.pptx) or plain text, up to 10 MB. The page

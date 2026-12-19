@@ -9,6 +9,7 @@ import { loadHistory, saveTurn, searchDocuments } from "@/lib/chat/store";
 import { notJson } from "@/lib/ingest/api";
 import { logger } from "@/lib/observability/logger";
 import { withRoute } from "@/lib/observability/with-route";
+import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const requestSchema = z.object({
@@ -36,6 +37,12 @@ export const POST = withRoute("/api/chat", async (request: Request) => {
   }
 
   const db = await createSupabaseServerClient();
+  // Before any work: no search, no AI call, nothing saved when over the limit.
+  const limit = await checkRateLimit(db, "chat");
+  if (!limit.allowed) {
+    logger.info("chat.rate_limited", { userId: user.id, conversationId });
+    return rateLimitedResponse("chat", limit.retryAfterSeconds);
+  }
   const started = Date.now();
   try {
     const result = await answerQuestion(

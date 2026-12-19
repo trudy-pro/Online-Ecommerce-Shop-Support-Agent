@@ -4,10 +4,16 @@ import { MAX_UPLOAD_BYTES } from "@/config/assistant";
 vi.mock("@/lib/auth/session", () => ({ requireApiAdmin: vi.fn() }));
 vi.mock("@/lib/env", () => ({ getServerEnv: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn(async () => ({})) }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: vi.fn(),
+}));
 
 import { ApiAuthError } from "@/lib/auth/errors";
 import { requireApiAdmin } from "@/lib/auth/session";
 import { getServerEnv } from "@/lib/env";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { POST } from "./route";
 
@@ -22,6 +28,7 @@ beforeEach(() => {
   vi.spyOn(process.stderr, "write").mockReturnValue(true);
   vi.mocked(requireApiAdmin).mockResolvedValue(ADMIN);
   vi.mocked(getServerEnv).mockReturnValue({ AI_MODE: "vertex" } as never);
+  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true });
   createSignedUploadUrl.mockResolvedValue({ data: { signedUrl: "http://127.0.0.1:54321/made-up-signed-url" }, error: null });
   vi.mocked(createSupabaseAdminClient).mockReturnValue({ storage: { from: () => ({ createSignedUploadUrl }) } } as never);
 });
@@ -69,6 +76,21 @@ describe("POST /api/upload/sign", () => {
     expect(refused.status).toBe(400);
     expect((await refused.json()).error).toBe("not_made_up");
     expect((await post({ fileName: "a.pdf", size: 10, madeUp: true })).status).toBe(200);
+  });
+
+  it("over the upload limit: 429 with Retry-After, before any storage work", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, retryAfterSeconds: 1800 });
+    const res = await post({ fileName: "a.pdf", size: 10 });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("1800");
+    expect((await res.json()).message).toBe("You've uploaded a lot of files in a short time. Please try again in 30 minutes.");
+    expect(createSignedUploadUrl).not.toHaveBeenCalled();
+    expect(checkRateLimit).toHaveBeenCalledWith(expect.anything(), "upload");
+  });
+
+  it("a refused file type isn't counted against the upload limit", async () => {
+    await post({ fileName: "virus.exe", size: 10 });
+    expect(checkRateLimit).not.toHaveBeenCalled();
   });
 
   it("never logs the file name", async () => {
