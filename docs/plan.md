@@ -154,7 +154,7 @@ Numbers can be overridden by env. The embedding model and size live only in
   - a missing Supabase key fails;
   - `git check-ignore` confirms `.env` files are ignored and `.env.example` is not.
 
-## PR 2: Error alerts and PII-free logging ✅ built, awaiting review
+## PR 2: Error alerts and PII-free logging ✅ merged
 - **Sentry setup:** `@sentry/nextjs` 11, server side, set up only when a DSN exists. Errors only: no traces, logs or session replays.
   - Sentry 11 replaced `sendDefaultPii` with `dataCollection`, which collects almost everything by default. Every category is switched off (`DATA_COLLECTION`), including bodies, headers, cookies, query strings, AI inputs and outputs, local variables and source lines.
   - `satisfies ExhaustiveDataCollection` makes the build fail when a Sentry update adds a category, so each one has to be decided first.
@@ -191,7 +191,7 @@ Numbers can be overridden by env. The embedding model and size live only in
   - console redaction;
   - `withRoute`.
 
-## PR 3: Core migrations and RLS
+## PR 3: Core migrations and RLS ✅ built, awaiting review
 - `vector` extension.
 - `documents` table: `id, file_name, uploaded_at, uploaded_by, chunk_index, content, embedding vector(768) not null`.
   - unique `(file_name, chunk_index)`;
@@ -201,7 +201,9 @@ Numbers can be overridden by env. The embedding model and size live only in
 - **RLS:**
   - `documents`: authenticated users can read; only admins can insert or delete.
   - `chat_history`: users can read and insert only their own rows. No updates on either table.
-- `match_documents(query_embedding vector(768), match_count int default 5, match_threshold float)`: `security invoker`.
+- `match_documents(query_embedding vector(768), match_threshold float, match_count int default 5)`: `security invoker`.
+  - `match_threshold` has no default, so the value lives only in `MATCH_THRESHOLD`. It comes before `match_count` because Postgres needs parameters with defaults last. Callers pass names.
+  - `match_count` must be 1–50.
 - `replace_document(file_name, chunks jsonb)`: admin-only. One transaction deletes the old version and inserts the new one with a shared `uploaded_at`.
 - Private bucket `uploads`: 10MB `file_size_limit` and allowed MIME types. Only admins can insert, and only the server reads.
 - **pgTAP tests:**
