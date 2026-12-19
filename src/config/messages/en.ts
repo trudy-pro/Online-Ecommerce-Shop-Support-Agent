@@ -182,6 +182,18 @@ export const en = {
     notFound: "This document no longer exists. Refresh the page.",
     failed: "The document couldn't be deleted. Please try again.",
   },
+  rateLimit: {
+    chat: (wait: string) => `You've asked a lot of questions in a short time. Please try again ${wait}.`,
+    upload: (wait: string) => `You've uploaded a lot of files in a short time. Please try again ${wait}.`,
+    /** "in about a minute", "in 12 minutes", "in about an hour", "in about 3 hours" */
+    wait: (seconds: number) => {
+      if (seconds <= 90) return "in about a minute";
+      const minutes = Math.ceil(seconds / 60);
+      if (minutes < 55) return `in ${minutes} minutes`;
+      const hours = Math.max(1, Math.round(seconds / 3600));
+      return hours === 1 ? "in about an hour" : `in about ${hours} hours`;
+    },
+  },
   errors: {
     signInRequired: "Please sign in.",
     forbidden: "You don't have access to this page.",

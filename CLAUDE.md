@@ -52,6 +52,7 @@ modelled on.
 - `src/lib/auth/`: `requireUser`/`requireAdmin` (pages), `requireApiUser`/`requireApiAdmin` (API), roles, invites
 - `src/lib/ai/`: Gemini client (`eu` only, address guard) and embeddings (`EMBEDDING_MODEL`, `EMBEDDING_DIM`).
   `AI_FAKE=1` (local only) answers with made-up vectors for tests
+- `src/lib/rate-limit.ts`: per-person limits (`RATE_LIMITS`), checked in the database before any work
 - `src/lib/chat/`: staff chat: language check, card-number removal, prompt (data in escaped tags), answer model, sources, pipeline
 - `src/lib/ingest/`: upload checks, parsing, chunking, the worker (`processIngestJob`), local runner, sweeper
 - `src/lib/supabase/`: server client (user's session, RLS applies) and admin client (secret key, server only)

@@ -353,7 +353,7 @@ The raw upload stays until the job **succeeds** or its **last attempt fails**. T
   - "Gone from answers" is checked through search here; PR 8 adds a chat
     test that a deleted file is never used or cited.
 
-## PR 8: Chat, fallbacks, language policy, injection safety, sources ✅ built, awaiting review
+## PR 8: Chat, fallbacks, language policy, injection safety, sources ✅ merged
 **As built:** the steps below, plus card numbers removed before anything else
 (pulled forward from PR 20, because the rules apply in every phase: a
 question with a card number gets `PAYMENT_DATA_REPLY`, is stored with the
@@ -393,7 +393,14 @@ Conversations, messages, and sources shown as "file name · upload date".
 - **History:** saved, and the logger never receives question text.
 - **End to end:** Playwright with AI mocked.
 
-## PR 9: Per-user rate limits
+## PR 9: Per-user rate limits ✅ built, awaiting review
+**As built:** the limits are stored in the database (`rate_limit_rules`), so a
+caller can't pass their own numbers; `RATE_LIMITS` in `src/config/assistant.ts`
+has the same values and a test keeps them in step. `check_rate_limit(bucket)`
+takes only the bucket, acts for `auth.uid()`, and records an event only when
+the action is allowed. Chat is counted before any search or AI call; uploads
+when the upload link is requested. Events older than a day plus a margin are
+purged daily at 03:17 by pg_cron.
 - `rate_limit_events` table and `check_rate_limit(bucket, max, window)`, a `security definer` function keyed on `auth.uid()` that is atomic across instances.
 - Limits:
   - **chat:** 20 per minute and 300 per day;

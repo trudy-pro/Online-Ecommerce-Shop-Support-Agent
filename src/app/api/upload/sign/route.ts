@@ -7,7 +7,9 @@ import { UPLOADS_BUCKET } from "@/lib/ingest/jobs";
 import { signRequestSchema } from "@/lib/ingest/requests";
 import { logger } from "@/lib/observability/logger";
 import { withRoute } from "@/lib/observability/with-route";
+import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * POST {fileName, size, madeUp?} (admins only): checks the type and declared
@@ -31,6 +33,13 @@ export const POST = withRoute("/api/upload/sign", async (request: Request) => {
   } catch (error) {
     const code = (error as IngestError).code;
     return uploadError(code, FILE_ERROR_STATUS[code]);
+  }
+
+  // Counted with the admin's own session, before any storage work.
+  const limit = await checkRateLimit(await createSupabaseServerClient(), "upload");
+  if (!limit.allowed) {
+    logger.info("upload.rate_limited", { userId: actor.id });
+    return rateLimitedResponse("upload", limit.retryAfterSeconds);
   }
 
   const path = `${randomUUID()}.${kind}`;

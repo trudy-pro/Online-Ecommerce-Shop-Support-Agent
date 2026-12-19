@@ -71,3 +71,17 @@ export const CHAT = {
   /** Attempts for an answer, including the first, on 429, 5xx and network errors. */
   answerAttempts: 2,
 } as const;
+
+/**
+ * Per-person limits: at most `max` actions per `windowSeconds`. The database
+ * enforces them (rate_limit_rules, supabase/migrations/*_rate_limits.sql);
+ * these are the same numbers for the app, and a test keeps the two in step.
+ */
+export const RATE_LIMITS = {
+  chat: [
+    { max: 20, windowSeconds: 60 },
+    { max: 300, windowSeconds: 86_400 },
+  ],
+  upload: [{ max: 20, windowSeconds: 3_600 }],
+} as const;
+export type RateLimitBucket = keyof typeof RATE_LIMITS;

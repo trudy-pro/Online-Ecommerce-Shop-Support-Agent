@@ -3,12 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth/session", () => ({ requireApiUser: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn(async () => ({})) }));
 vi.mock("@/lib/chat/pipeline", () => ({ answerQuestion: vi.fn() }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: vi.fn(),
+}));
 
 import { EmbeddingError } from "@/lib/ai/embeddings";
 import { ApiAuthError } from "@/lib/auth/errors";
 import { requireApiUser } from "@/lib/auth/session";
 import { AnswerError } from "@/lib/chat/generate";
 import { answerQuestion } from "@/lib/chat/pipeline";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { POST } from "./route";
 
 const STAFF = { id: "0b7c2d4e-1111-4222-8333-944455556666", email: "staff@example.com", isAdmin: false };
@@ -30,6 +35,7 @@ beforeEach(() => {
   vi.spyOn(process.stdout, "write").mockReturnValue(true);
   vi.spyOn(process.stderr, "write").mockReturnValue(true);
   vi.mocked(requireApiUser).mockResolvedValue(STAFF);
+  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true });
   vi.mocked(answerQuestion).mockResolvedValue({
     id: "1f2e3d4c-1111-4222-8333-944455556666",
     answer: "Made-up answer for Mira Example.",
@@ -84,6 +90,21 @@ describe("POST /api/chat", () => {
       expect(logged()).toContain("chat.unavailable");
     },
   );
+
+  it("over the limit: 429 with Retry-After and a friendly message, and no work done", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, retryAfterSeconds: 42 });
+    const res = await post({ conversationId: CONV, question: SECRET_QUESTION });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("42");
+    expect((await res.json()).message).toBe("You've asked a lot of questions in a short time. Please try again in about a minute.");
+    expect(answerQuestion).not.toHaveBeenCalled();
+    expect(checkRateLimit).toHaveBeenCalledWith(expect.anything(), "chat");
+  });
+
+  it("an invalid request isn't counted against the limit", async () => {
+    await post({ conversationId: "nope", question: "q" });
+    expect(checkRateLimit).not.toHaveBeenCalled();
+  });
 
   it("never logs question or answer text", async () => {
     await post({ conversationId: CONV, question: SECRET_QUESTION });
