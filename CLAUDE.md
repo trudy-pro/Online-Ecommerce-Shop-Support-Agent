@@ -63,6 +63,7 @@ modelled on.
 - `src/config/messages/<lang>.ts`: all user-facing fixed replies, one file per language (English only at first)
 - `supabase/migrations/`, `supabase/tests/`: schema and pgTAP tests
 - `docs/plan.md`: the agreed plan, PR by PR
+- `docs/data-retention.md`: where chat text lives and for how long (update it when that changes)
 - `docs/shop-api.md`: shop API contract (requests, responses, errors, auth)
 - `src/lib/shop/`: **all** shop code (client, schemas, sanitizing), from PR 15
 - `shop-fake/`: fake shop server with made-up books and orders, from PR 14. Never deployed to production
