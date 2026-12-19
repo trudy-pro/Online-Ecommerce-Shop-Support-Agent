@@ -59,3 +59,24 @@ describe("demo settings SQL", () => {
     }
   });
 });
+
+describe("docs/deploy-demo.md", () => {
+  it("states the same demo limits and retention as DEMO_SETTINGS", async () => {
+    const doc = await readFile("docs/deploy-demo.md", "utf8");
+    const { chat, upload } = DEMO_SETTINGS.rateLimits;
+    expect(chat.map((r) => r.windowSeconds)).toEqual([60, 86_400]);
+    expect(upload.map((r) => r.windowSeconds)).toEqual([86_400]);
+    expect(doc).toContain(`chat ${chat[0].max}/minute and ${chat[1].max}/day, uploads ${upload[0].max}/day`);
+    expect(doc).toContain(`${chat[1].max} questions and ${upload[0].max} uploads a day`);
+    expect(doc).toContain(`| Chat retention | ${DEMO_SETTINGS.chatRetentionDays} days |`);
+    expect(doc).not.toMatch(/uploads \d+\/hour/);
+  });
+
+  it("asks for the Vercel address only after the Vercel project exists", async () => {
+    const doc = await readFile("docs/deploy-demo.md", "utf8");
+    const steps = doc.slice(doc.indexOf("## Steps for you"), doc.indexOf("## What could cost money"));
+    const created = steps.indexOf("**Read the address:**");
+    expect(created).toBeGreaterThan(0);
+    for (const use of ["**Set the addresses:**", "**Add `APP_URL`:**"]) expect(steps.indexOf(use)).toBeGreaterThan(created);
+  });
+});

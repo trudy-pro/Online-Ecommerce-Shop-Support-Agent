@@ -117,7 +117,7 @@ export const DEMO_SETTINGS = {
       { max: 10, windowSeconds: 60 },
       { max: 50, windowSeconds: 86_400 },
     ],
-    upload: [{ max: 5, windowSeconds: 3_600 }],
+    upload: [{ max: 5, windowSeconds: 86_400 }],
   },
   chatRetentionDays: 7,
 } as const satisfies { rateLimits: Record<RateLimitBucket, readonly { max: number; windowSeconds: number }[]>; chatRetentionDays: number };

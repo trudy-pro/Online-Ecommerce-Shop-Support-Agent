@@ -31,7 +31,7 @@ start; services change them.
 | "This is a made-up document" tick | required on every upload | only in key mode |
 | Invite links instead of email (`INVITE_DELIVERY=link`) | allowed | refused |
 | `APP_URL` (https), `CRON_SECRET` (32+ characters) | required | not used |
-| Rate limits per person | chat 10/minute and 50/day, uploads 5/hour | 20/minute, 300/day, 20/hour |
+| Rate limits per person | chat 10/minute and 50/day, uploads 5/day | 20/minute, 300/day, 20/hour |
 | Chat retention | 7 days | 30 days |
 | Public sign-up | off | off |
 
@@ -97,9 +97,10 @@ again.
 
 ## Steps for you
 
-Do them in this order. Nothing is created until you do it.
+Do them in this order: each step only needs what earlier steps gave you.
+Nothing is created until you do it.
 
-### 1. Accounts
+### 1. Accounts and keys (you have nothing yet)
 1. **Vercel:** create a Hobby account. Hobby is for personal, non-commercial
    use only, which this demo is.
 2. **Supabase:** have an account. The Free plan allows two active projects;
@@ -113,19 +114,19 @@ Do them in this order. Nothing is created until you do it.
      this project. It only **alerts**; it doesn't stop spending.
 4. **Sentry (optional):** create an account in the EU region and a Next.js
    project. Keep its DSN.
+5. **Cron secret:** run `openssl rand -hex 32` and keep the result in your
+   password manager.
 
-### 2. Supabase project
+**You now have:** a Gemini key, a cron secret, and optionally a Sentry DSN.
+
+### 2. Supabase project (needs: a Supabase account)
 1. **Create it:** new project, region **Central EU (Zurich)**. Save the
    database password in your password manager, not in the repo.
 2. **Turn off sign-up:** Authentication → Sign In / Providers → turn off
    **Allow new users to sign up**. Keep **Confirm email** on.
-3. **Set the addresses:** in Authentication → URL Configuration, set
-   **Site URL** to your Vercel address (for example
-   `https://<your-project>.vercel.app`). Add the same address under
-   **Redirect URLs**.
-4. **Invite link expiry (optional):** Authentication → Sign In / Providers →
-   Email → Email OTP expiration, for example 86400.
-5. **Run the migrations from your computer:**
+3. **Invite link expiry (optional):** Authentication → Sign In / Providers →
+   Email → Email OTP expiration, for example 86400 (24 hours).
+4. **Run the migrations from your computer:**
    ```sh
    npx supabase login
    npx supabase link --project-ref <your-project-ref>
@@ -133,43 +134,64 @@ Do them in this order. Nothing is created until you do it.
    ```
    This creates the tables, rules, the private `uploads` bucket and the
    nightly purge jobs. It never touches your local database.
-6. **Apply the demo settings:** SQL Editor → paste
+5. **Apply the demo settings:** SQL Editor → paste
    `supabase/demo/demo-settings.sql` → Run. This sets the lower limits and
    7-day retention.
-7. **Copy the keys:** Project Settings → API Keys gives the project URL, the
+6. **Copy the keys:** Project Settings → API Keys gives the project URL, the
    **publishable** key and a **secret** key. The secret key goes only into
    Vercel and your local `.env.demo`, never into the repo.
 
-### 3. Vercel project
+Leave **URL Configuration** for step 4: it needs the Vercel address, which
+you don't have yet.
+
+**You now have:** the Supabase URL, publishable key and secret key.
+
+### 3. Vercel project (needs: the values from steps 1 and 2)
 1. **Import the repo:** Add New → Project → import this GitHub repository.
    Framework: Next.js. Leave the build settings as they are.
-2. **Function region:** `vercel.json` already sets Frankfurt (`fra1`). Check
-   Settings → Functions shows it.
-3. **Environment variables:** in Settings → Environment Variables, for
-   **Production** only:
+2. **Environment variables:** on the import screen, open Environment
+   Variables and add everything **except `APP_URL`**. You get that address
+   only once the project exists.
 
    | Name | Value |
    |---|---|
    | `APP_ENV` | `demo` |
-   | `APP_URL` | `https://<your-project>.vercel.app` |
-   | `NEXT_PUBLIC_SUPABASE_URL` | from Supabase |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from Supabase |
-   | `SUPABASE_SECRET_KEY` | from Supabase (mark it **Sensitive**) |
-   | `GEMINI_API_KEY` | your key (Sensitive) |
+   | `NEXT_PUBLIC_SUPABASE_URL` | from step 2 |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from step 2 |
+   | `SUPABASE_SECRET_KEY` | from step 2 |
+   | `GEMINI_API_KEY` | from step 1 |
    | `GEMINI_ANSWER_MODEL` | `gemini-3.5-flash-lite` |
    | `INVITE_DELIVERY` | `link` |
-   | `CRON_SECRET` | 32+ random characters, e.g. from `openssl rand -hex 32` (Sensitive) |
-   | `SENTRY_DSN` | optional |
+   | `CRON_SECRET` | from step 1 |
+   | `SENTRY_DSN` | optional, from step 1 |
 
    Never set `AI_FAKE`. The app refuses to start in the demo if it's set.
-4. **Preview deployments:** leave them without these variables, so previews
-   can't reach the demo database.
-5. **Deploy:** deploy once, open the address and check that the amber demo
-   banner shows on the sign-in page.
+3. **Deploy.** This first deployment is expected **not to work**: without
+   `APP_URL` the app refuses to start and shows an error page. Nothing is
+   exposed.
+4. **Read the address:** Settings → Domains shows the production address,
+   for example `https://<your-project>.vercel.app`.
+5. **Add `APP_URL`:** in Settings → Environment Variables, add `APP_URL` with
+   that address. Then, in Settings → Environment Variables, make sure every
+   variable is set for **Production** only, and mark `SUPABASE_SECRET_KEY`,
+   `GEMINI_API_KEY` and `CRON_SECRET` as **Sensitive**. Preview deployments
+   stay without them, so previews can't reach the demo database.
+6. **Redeploy:** Deployments → the latest one → Redeploy. Open the address and
+   check that the amber demo banner shows on the sign-in page.
+7. **Function region:** `vercel.json` already sets Frankfurt (`fra1`). Check
+   that Settings → Functions shows it.
 
-### 4. Check, then invite
+**You now have:** the Vercel address.
+
+### 4. Back to Supabase (needs: the Vercel address)
+1. **Set the addresses:** in Authentication → URL Configuration, set
+   **Site URL** to the Vercel address. Add the same address under
+   **Redirect URLs**.
+
+### 5. Check, then invite (needs: everything above)
 1. **Local settings file:** create `.env.demo` on your computer with the same
-   values as Vercel. It's git-ignored; never commit it.
+   values as Vercel, `APP_URL` included. It's git-ignored (a test checks
+   this); never commit it.
 2. **Run the check:** `npm run deploy:check`. It must say **All checks
    passed**.
    - It checks that sign-up is off and every table has row level security.
@@ -178,7 +200,7 @@ Do them in this order. Nothing is created until you do it.
    - It checks `APP_ENV`, `APP_URL` and `CRON_SECRET`.
 3. **Your account:** run
    `npm run users:demo -- invite you@example.com --admin --link`, open the
-   link and choose a password (12+ characters).
+   printed link and choose a password (12+ characters).
 4. **Try it:** upload one of `docs/sample-documents/`, tick "made-up", and ask
    a question.
 5. **Invite others:** use Users → Send invite and pass each link on privately.

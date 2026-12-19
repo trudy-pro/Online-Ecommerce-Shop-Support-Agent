@@ -494,7 +494,7 @@ non-commercial demo with made-up data only. Plan, steps and costs:
   shows a one-time invite link to pass on, because Supabase's built-in email
   only reaches organisation members. `npm run users:demo -- invite … --link`
   covers the first admin.
-- **Lower limits:** chat 10/minute and 50/day, uploads 5/hour, 7-day chat
+- **Lower limits:** chat 10/minute and 50/day, uploads 5/day, 7-day chat
   retention (`DEMO_SETTINGS`, applied with `supabase/demo/demo-settings.sql`;
   a test keeps them in step).
 - **`npm run deploy:check`:** checks env, that sign-up is off, RLS on every
