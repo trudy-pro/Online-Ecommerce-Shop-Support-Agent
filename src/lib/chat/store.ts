@@ -67,7 +67,17 @@ export async function listConversations(db: SupabaseClient, userId: string, limi
   return [...byId.values()].slice(0, limit);
 }
 
-export type StoredTurn = { id: string; question: string; answer: string; sources: Source[]; created_at: string };
+export const RATINGS = ["used", "edited", "wrong"] as const;
+export type Rating = (typeof RATINGS)[number];
+
+export type StoredTurn = {
+  id: string;
+  question: string;
+  answer: string;
+  sources: Source[];
+  created_at: string;
+  rating: Rating | null;
+};
 
 export async function loadConversation(db: SupabaseClient, userId: string, conversationId: string): Promise<StoredTurn[]> {
   const { data, error } = await db
@@ -77,5 +87,23 @@ export async function loadConversation(db: SupabaseClient, userId: string, conve
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`chat_history_read_failed:${error.code ?? "unknown"}`);
-  return (data ?? []) as StoredTurn[];
+  const turns = (data ?? []) as Omit<StoredTurn, "rating">[];
+  if (turns.length === 0) return [];
+
+  // The user's own ratings of these answers (row level security: own rows only).
+  const { data: ratings, error: ratingError } = await db
+    .from("answer_feedback")
+    .select("chat_history_id, rating")
+    .in("chat_history_id", turns.map((t) => t.id));
+  if (ratingError) throw new Error(`answer_feedback_read_failed:${ratingError.code ?? "unknown"}`);
+  const byTurn = new Map((ratings ?? []).map((r) => [r.chat_history_id as string, r.rating as Rating]));
+  return turns.map((t) => ({ ...t, rating: byTurn.get(t.id) ?? null }));
+}
+
+/** Sets or changes the user's rating of one of their own answers. False if it isn't theirs or doesn't exist. */
+export async function rateAnswer(db: SupabaseClient, chatHistoryId: string, rating: Rating): Promise<boolean> {
+  const { error } = await db.rpc("rate_answer", { p_chat_history_id: chatHistoryId, p_rating: rating });
+  if (!error) return true;
+  if (error.code === "P0002") return false;
+  throw new Error(`rate_answer_failed:${error.code ?? "unknown"}`);
 }
