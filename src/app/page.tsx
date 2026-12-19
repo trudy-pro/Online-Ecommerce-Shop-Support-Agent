@@ -1,8 +1,33 @@
-export default function Home() {
+import Link from "next/link";
+import { Suspense } from "react";
+import { messages } from "@/config/messages";
+import { ui } from "@/components/ui";
+import { requireUser } from "@/lib/auth/session";
+
+async function Home() {
+  const user = await requireUser();
+  const m = messages.home;
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-2 p-8">
-      <h1 className="text-2xl font-semibold">Support Assistant</h1>
-      <p className="text-zinc-600">Internal knowledge-base assistant. Sign-in arrives in a later release.</p>
+    <div className={ui.card}>
+      <h1 className={ui.title}>{m.title}</h1>
+      <p className={`mt-2 ${ui.muted}`}>{m.intro}</p>
+      {user.isAdmin && (
+        <p className="mt-6">
+          <Link href="/admin/users" className={ui.link}>
+            {m.adminLink}
+          </Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <main className={ui.widePage}>
+      <Suspense fallback={null}>
+        <Home />
+      </Suspense>
     </main>
   );
 }

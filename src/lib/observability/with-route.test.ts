@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./logger", () => ({ logger: { error: vi.fn(() => "evt-123") } }));
+vi.mock("./logger", () => ({ logger: { error: vi.fn(() => "evt-123"), info: vi.fn() } }));
 
+import { notFound, redirect } from "next/navigation";
+import { ApiAuthError } from "@/lib/auth/errors";
 import { logger } from "./logger";
 import { withRoute } from "./with-route";
 
-beforeEach(() => vi.mocked(logger.error).mockClear());
+beforeEach(() => {
+  vi.mocked(logger.error).mockClear();
+  vi.mocked(logger.info).mockClear();
+});
 
 describe("withRoute", () => {
   it("passes successful responses through untouched", async () => {
@@ -43,5 +48,26 @@ describe("withRoute", () => {
       throw new Error("x");
     })();
     expect(await res.json()).not.toHaveProperty("ref");
+  });
+
+  it.each([
+    [401, "unauthorized", "Please sign in."],
+    [403, "forbidden", "You don't have access to this."],
+  ] as const)("turns a failed sign-in check into %i without an alert", async (status, code, message) => {
+    const res = await withRoute("/api/admin/invite", async () => {
+      throw new ApiAuthError(status);
+    })();
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error: code, message });
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith("route.denied", { routePath: "/api/admin/invite", httpStatus: status });
+  });
+
+  it("passes Next.js control-flow signals back to Next instead of reporting them", async () => {
+    const redirecting = withRoute("/auth/confirm", async () => redirect("/login"));
+    await expect(redirecting()).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+    const missing = withRoute("/api/x", async () => notFound());
+    await expect(missing()).rejects.toMatchObject({ digest: expect.stringContaining("404") });
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });

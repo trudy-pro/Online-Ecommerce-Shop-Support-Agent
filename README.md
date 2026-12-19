@@ -12,7 +12,23 @@ knowledge base that admins upload. Built with Next.js, Supabase and Gemini
 4. `gcloud auth application-default login` for Vertex AI (from PR 5 on).
    Alternatively, set `GEMINI_API_KEY` in `.env.local`. This works locally
    only and is for **made-up documents only**.
-5. `npm run dev`
+5. `npm run dev`, then open http://localhost:3000
+
+## Signing in
+Accounts exist only by invite: there is no public sign-up. No password is
+ever stored in the code or sent by email; each person chooses their own.
+
+1. Invite the first admin from the command line:
+   `npm run users -- invite you@example.com --admin`
+2. Locally, Supabase doesn't send real email. Open the local inbox at
+   http://127.0.0.1:54324, open the invite and click the link (it works once,
+   for 1 hour).
+3. Choose a password (at least 12 characters). You're signed in.
+4. As an admin, invite staff at **Users** (http://localhost:3000/admin/users).
+
+Change someone's role with `npm run users -- set-role <email> admin` (or
+`staff`). It applies from their next request: the app and the database read
+the role from the account, not from the sign-in token.
 
 ## Error alerts
 Errors go to Sentry, with personal data removed first. Sentry is optional
@@ -25,6 +41,7 @@ locally: leave `SENTRY_DSN` empty.
 ## Tests
 - `npm run check`: lint, typecheck, unit tests
 - `npm run test:db`: database tests (pgTAP), local Supabase must be running
-- `npm run test:e2e`: browser tests (Playwright)
+- `npm run test:integration`: sign-in, invite and role tests against local Supabase
+- `npm run test:e2e`: browser tests (Playwright); the sign-in tests need local Supabase
 
 See `CLAUDE.md` for project rules.
