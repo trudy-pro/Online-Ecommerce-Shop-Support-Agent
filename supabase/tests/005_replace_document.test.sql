@@ -2,9 +2,9 @@
 begin;
 select plan(14);
 
-insert into auth.users (id, email) values
-  ('00000000-0000-4000-8000-0000000000a1', 'admin@example.com'),
-  ('00000000-0000-4000-8000-0000000000b1', 'staff@example.com');
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('00000000-0000-4000-8000-0000000000a1', 'admin@example.com', '{"role":"admin"}'),
+  ('00000000-0000-4000-8000-0000000000b1', 'staff@example.com', '{}');
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;

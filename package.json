@@ -15,13 +15,18 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "check": "npm run lint && npm run typecheck && npm test",
-    "alert:test": "tsx scripts/send-test-alert.ts"
+    "alert:test": "tsx scripts/send-test-alert.ts",
+    "users": "tsx scripts/users.ts",
+    "test:integration": "vitest run --config vitest.integration.config.mts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.28.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

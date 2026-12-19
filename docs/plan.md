@@ -191,7 +191,7 @@ Numbers can be overridden by env. The embedding model and size live only in
   - console redaction;
   - `withRoute`.
 
-## PR 3: Core migrations and RLS ✅ built, awaiting review
+## PR 3: Core migrations and RLS ✅ merged
 - `vector` extension.
 - `documents` table: `id, file_name, uploaded_at, uploaded_by, chunk_index, content, embedding vector(768) not null`.
   - unique `(file_name, chunk_index)`;
@@ -215,7 +215,7 @@ Numbers can be overridden by env. The embedding model and size live only in
   - the replace swaps versions, and a non-admin call raises;
   - a 3,072-dim vector is rejected.
 
-## PR 4: Login, invite-only staff, route protection
+## PR 4: Login, invite-only staff, route protection ✅ built, awaiting review
 - `@supabase/ssr` clients. `/login` has no sign-up link.
 - **Public sign-up off** (`enable_signup = false` locally; production is checked in PR 13).
 - `/admin/users`: admins invite staff by email (`auth.admin.inviteUserByEmail`, server-side), optionally as admin.
@@ -225,6 +225,12 @@ Numbers can be overridden by env. The embedding model and size live only in
   - an invited user can accept and log in;
   - non-admins get 403 on invite and on `/admin/*`;
   - logged-out users are redirected.
+- **Role changes apply on the next request** (added while building):
+  - `is_admin()` reads the role from `auth.users`, not from the sign-in token, which stays valid for up to an hour;
+  - app code asks Supabase Auth for the user on every request (`getUser`);
+  - tests: pgTAP, integration and Playwright show that a removed admin is refused on the very next request.
+- `npm run users -- invite <email> --admin` creates the first admin. No passwords in the code or repo.
+- Production auth settings (sign-up off, password length, the invite email template, SMTP) are applied and checked in PR 13.
 
 ## PR 5: AI client and embeddings (`eu`, one model, one size)
 - **`src/lib/ai/client.ts`:**

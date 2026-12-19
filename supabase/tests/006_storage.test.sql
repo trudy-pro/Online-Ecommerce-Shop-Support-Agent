@@ -2,9 +2,9 @@
 begin;
 select plan(10);
 
-insert into auth.users (id, email) values
-  ('00000000-0000-4000-8000-0000000000a1', 'admin@example.com'),
-  ('00000000-0000-4000-8000-0000000000b1', 'staff@example.com');
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('00000000-0000-4000-8000-0000000000a1', 'admin@example.com', '{"role":"admin"}'),
+  ('00000000-0000-4000-8000-0000000000b1', 'staff@example.com', '{}');
 
 select is((select public from storage.buckets where id = 'uploads'), false, 'the uploads bucket is private');
 select is((select file_size_limit from storage.buckets where id = 'uploads'), 10485760::bigint,
