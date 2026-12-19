@@ -412,7 +412,7 @@ purged daily at 03:17 by pg_cron.
   - API returns 429 and the header;
   - an upload over the limit is rejected before any work starts.
 
-## PR 10: Pilot feedback buttons ✅ built, awaiting review
+## PR 10: Pilot feedback buttons ✅ merged
 **As built:** ratings are written only through `rate_answer(answer, rating)`,
 which acts for `auth.uid()` and accepts only the caller's own answers (anything
 else gets the same "not found"). Each person reads only their own ratings.
@@ -431,7 +431,13 @@ and show the saved choice after a reload.
   - users can't rate other users' answers;
   - Playwright: the choice persists.
 
-## PR 11: Chat history retention
+## PR 11: Chat history retention ✅ built, awaiting review
+**As built:** `app_settings` is a single row (it can't be added to or
+deleted); admins read it and can change only `chat_retention_days`, which must
+be 1–365. A trigger records who changed it and when. `purge_chat_history()`
+runs daily at 03:27 and returns only a count; nobody signed in can call it.
+There is no settings page yet: admins change the value with one SQL line,
+documented in `docs/data-retention.md`.
 - `app_settings.chat_retention_days = 30` (admin-only RLS). `purge_chat_history()` runs daily via pg_cron.
 - **`docs/data-retention.md`** says where chat text lives and for how long:
   - **App database:** 30 days, configurable.

@@ -45,6 +45,9 @@ Under each answer, mark it **Used**, **Edited** or **Wrong**. You can change
 your choice later. Admins see the counts per week at **Feedback**
 (http://localhost:3000/admin/feedback), never the questions or who rated.
 
+Chats are deleted automatically after 30 days (admins can change this; see
+[docs/data-retention.md](docs/data-retention.md)). Ratings are kept.
+
 Each person can ask 20 questions a minute and 300 a day, and upload 20 files
 an hour. Over the limit, the page says when to try again.
 
