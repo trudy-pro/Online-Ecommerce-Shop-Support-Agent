@@ -37,11 +37,12 @@ modelled on.
 - `npm run check`: lint, typecheck, unit tests
 - `npm run test:db`: pgTAP (local Supabase must be running)
 - `npm run test:integration`: Vitest against local Supabase (`src/**/*.integration.test.ts`)
-- `npm run test:live`: opt-in, made-up embedding and injection tests against Google for real (`RUN_LIVE_EVAL=1`)
+- `npm run test:live`: opt-in, made-up embedding, injection and threshold-guard tests against Google for real (`RUN_LIVE_EVAL=1`)
 - `npm run users -- invite <email> [--admin]` / `set-role <email> admin|staff`: manage accounts
 - `npm run test:e2e`: Playwright (builds and starts the app on port 3100, with `AI_FAKE=1`)
 - `npm run uploads:sweep`: deletes raw uploads no longer needed, marks abandoned upload jobs failed
 - `npm run samples`: rewrites the made-up sample documents in `docs/sample-documents/`
+- `npm run eval:threshold [-- --sample]`: sweeps `MATCH_THRESHOLD` over `eval/` (see `eval/README.md`); real embeddings, nothing stored
 - `npm run alert:test`: sends a test alert with made-up personal data (dry run
   without `SENTRY_DSN`) and shows what Sentry receives
 
@@ -63,6 +64,8 @@ modelled on.
 - `src/config/messages/<lang>.ts`: all user-facing fixed replies, one file per language (English only at first)
 - `supabase/migrations/`, `supabase/tests/`: schema and pgTAP tests
 - `docs/plan.md`: the agreed plan, PR by PR
+- `src/lib/eval/`: threshold evaluation (pure metrics in `threshold.ts`, embedding in `run.ts`)
+- `eval/`: evaluation sets. `questions.json` and `documents/` are your own, git-ignored; `sample-questions.json` is made up and committed
 - `docs/data-retention.md`: where chat text lives and for how long (update it when that changes)
 - `docs/shop-api.md`: shop API contract (requests, responses, errors, auth)
 - `src/lib/shop/`: **all** shop code (client, schemas, sanitizing), from PR 15

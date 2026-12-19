@@ -50,3 +50,7 @@ supabase/.branches/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Threshold evaluation: your own set stays local (eval/README.md)
+/eval/questions.json
+/eval/documents/

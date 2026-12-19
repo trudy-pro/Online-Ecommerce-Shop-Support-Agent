@@ -1,0 +1,22 @@
+[
+  { "question": "How long does delivery to Germany take?", "expected_file": "delivery.txt" },
+  { "question": "What is the delivery fee in Switzerland?", "expected_file": "delivery.txt" },
+  { "question": "Can we send an order to a post office box?", "expected_file": "delivery.txt" },
+  { "question": "Does a customer in Austria pay customs duties when the parcel arrives?", "expected_file": "delivery.txt" },
+  { "question": "When does the customer get the tracking link?", "expected_file": "delivery.txt" },
+  { "question": "How many days does a customer have to return a printed book?", "expected_file": "returns.docx" },
+  { "question": "Who pays the return postage from France?", "expected_file": "returns.docx" },
+  { "question": "How long until the refund arrives after a return?", "expected_file": "returns.docx" },
+  { "question": "A book arrived with a torn cover. What should the customer do?", "expected_file": "damaged-books.pdf" },
+  { "question": "We sent the wrong book. Does the customer have to send it back?", "expected_file": "damaged-books.pdf" },
+  { "question": "What happens if there is no replacement in stock for a damaged book?", "expected_file": "damaged-books.pdf" },
+  { "question": "Can e-books be read on a Kindle?", "expected_file": "ebooks.pptx" },
+  { "question": "How many times can an e-book be downloaded?", "expected_file": "ebooks.pptx" },
+  { "question": "The e-book download keeps failing. What can staff do?", "expected_file": "ebooks.pptx" },
+  { "question": "Do you sell gift wrapping for birthday presents?", "expected_file": null },
+  { "question": "What are the opening hours of the shop in the old town?", "expected_file": null },
+  { "question": "Can customers pay with an invoice?", "expected_file": null },
+  { "question": "Is there a loyalty card with points?", "expected_file": null },
+  { "question": "How do I reset my password for the staff laptop?", "expected_file": null },
+  { "question": "Which author is signing books at the event next month?", "expected_file": null }
+]

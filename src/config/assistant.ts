@@ -58,7 +58,10 @@ export const LANGUAGE_POLICY = {
 /** How many document chunks a question is answered from. */
 export const TOP_K = 5;
 
-/** Least similarity a chunk needs to count as a match. A guess until PR 12 tunes it. */
+/**
+ * Least similarity a chunk needs to count as a match. Measure with
+ * `npm run eval:threshold` (eval/README.md); still 0.6 until agreed on the owner's questions.
+ */
 export const MATCH_THRESHOLD = 0.6;
 
 export const CHAT = {

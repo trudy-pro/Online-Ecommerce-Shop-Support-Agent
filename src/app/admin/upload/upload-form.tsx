@@ -1,12 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ACCEPTED_FILE_TYPES, MAX_UPLOAD_BYTES } from "@/config/assistant";
 import { messages } from "@/config/messages";
 import { ui } from "@/components/ui";
 import { uploadErrorMessage } from "@/lib/ingest/error-message";
 import { fileKindFromName } from "@/lib/ingest/file-kind";
+
+// False in the server HTML, true once React runs in the browser. Until then a
+// click would submit the form natively and lose the file, so the button waits.
+const noSubscribe = () => () => {};
+function useHydrated() {
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
 
 type Phase =
   | { kind: "idle" }
@@ -134,6 +141,7 @@ export function UploadForm({ requireMadeUp }: { requireMadeUp: boolean }) {
 
   const busy = phase.kind === "uploading" || phase.kind === "checking" || phase.kind === "job";
   const finished = phase.kind === "done" || phase.kind === "error";
+  const hydrated = useHydrated();
 
   return (
     <form ref={formRef} onSubmit={onSubmit} aria-label={m.formLabel} className="flex flex-col gap-4">
@@ -158,7 +166,7 @@ export function UploadForm({ requireMadeUp }: { requireMadeUp: boolean }) {
           </span>
         </label>
       )}
-      <button type="submit" disabled={busy} className={`${ui.button} self-start`}>
+      <button type="submit" disabled={busy || !hydrated} className={`${ui.button} self-start`}>
         {m.submit}
       </button>
       <Progress phase={phase} />

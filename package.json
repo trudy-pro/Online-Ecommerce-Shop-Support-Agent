@@ -18,9 +18,10 @@
     "alert:test": "tsx scripts/send-test-alert.ts",
     "users": "tsx scripts/users.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "test:live": "RUN_LIVE_EVAL=1 vitest run src/lib/ai/embeddings.live.test.ts src/lib/chat/chat.live.test.ts",
+    "test:live": "RUN_LIVE_EVAL=1 vitest run src/lib/ai/embeddings.live.test.ts src/lib/chat/chat.live.test.ts src/lib/eval/threshold.live.test.ts",
     "uploads:sweep": "tsx scripts/uploads-sweep.ts",
-    "samples": "tsx scripts/make-sample-documents.ts"
+    "samples": "tsx scripts/make-sample-documents.ts",
+    "eval:threshold": "tsx --conditions=react-server scripts/eval-threshold.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

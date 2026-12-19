@@ -431,7 +431,7 @@ and show the saved choice after a reload.
   - users can't rate other users' answers;
   - Playwright: the choice persists.
 
-## PR 11: Chat history retention ✅ built, awaiting review
+## PR 11: Chat history retention ✅ merged
 **As built:** `app_settings` is a single row (it can't be added to or
 deleted); admins read it and can change only `chat_retention_days`, which must
 be 1–365. A trigger records who changed it and when. `purge_chat_history()`
@@ -450,7 +450,16 @@ documented in `docs/data-retention.md`.
   - setting 7 changes the cut-off;
   - feedback rows survive with `chat_history_id` null.
 
-## PR 12: Tune `MATCH_THRESHOLD` on your 20 test questions
+## PR 12: Tune `MATCH_THRESHOLD` on your 20 test questions ✅ tooling built, awaiting review and your questions
+**As built:** `npm run eval:threshold` embeds the set in memory (nothing goes
+into the database), with the same checks, parser, chunker and embedding as an
+upload, and matches exactly like `match_documents`. Your set lives in
+`eval/questions.json` + `eval/documents/`, git-ignored because the repo is
+public; a made-up 20-question sample set over `docs/sample-documents/` is
+committed (`--sample`). On the sample set, 0.6 lets 2 of 6 off-topic questions
+match; 0.625–0.65 handles all 20. `MATCH_THRESHOLD` stays 0.6 until we pick
+the value on your questions. The live guard (`npm run test:live`) uses floors
+of 90% hit rate and 60% fallback accuracy for now, to be raised then.
 - You provide `eval/questions.json` (20 × `{question, expected_file | null}`, where `null` means "Not in the knowledge base"), plus the documents. Both must be **made up**: shop-style documents about delivery, returns, payment, gift cards and e-books, not real policies or customer cases.
 - `scripts/eval-threshold.ts` loads them locally through Vertex `eu` and sweeps 0.30 to 0.90 in steps of 0.025. For each threshold it reports:
   - the hit rate (expected file in the top 5, above the threshold);
