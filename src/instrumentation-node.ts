@@ -26,4 +26,8 @@ if (env.APP_ENV !== "local") installConsoleRedaction();
 // 3. Sentry is set up when SENTRY_DSN is present (optional locally).
 logger.info(initSentry(env) ? "sentry.enabled" : "sentry.disabled");
 
+// 4. Gemini API key mode (local only; env.ts refuses it in test and prod) is
+//    for made-up documents only. Say so at startup; the UI shows a banner too.
+if (env.AI_MODE === "gemini-api-key") logger.warn("ai.api_key_mode.made_up_documents_only");
+
 export { logger };

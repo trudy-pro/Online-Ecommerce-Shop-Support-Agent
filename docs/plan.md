@@ -215,7 +215,7 @@ Numbers can be overridden by env. The embedding model and size live only in
   - the replace swaps versions, and a non-admin call raises;
   - a 3,072-dim vector is rejected.
 
-## PR 4: Login, invite-only staff, route protection ✅ built, awaiting review
+## PR 4: Login, invite-only staff, route protection ✅ merged
 - `@supabase/ssr` clients. `/login` has no sign-up link.
 - **Public sign-up off** (`enable_signup = false` locally; production is checked in PR 13).
 - `/admin/users`: admins invite staff by email (`auth.admin.inviteUserByEmail`, server-side), optionally as admin.
@@ -233,12 +233,13 @@ Numbers can be overridden by env. The embedding model and size live only in
 - Passwords: at least 12 characters, in the app and in Supabase Auth (`MIN_PASSWORD_LENGTH`); `password.test.ts` checks both and the screen texts.
 - Production auth settings (sign-up off, password length, the invite email template, SMTP) are applied and checked in PR 13.
 
-## PR 5: AI client and embeddings (`eu`, one model, one size)
+## PR 5: AI client and embeddings (`eu`, one model, one size) ✅ built, awaiting review
 - **`src/lib/ai/client.ts`:**
   - In Vertex mode it creates `new GoogleGenAI({ vertexai: true, project, location: 'eu', httpOptions: { baseUrl: 'https://aiplatform.eu.rep.googleapis.com/' } })`.
   - In `gemini-api-key` mode (local only, already enforced by env) it creates `new GoogleGenAI({ apiKey })`.
   - Everything else is shared: model IDs, `outputDimensionality: 768`, prefixes, prompts, retries and checks.
-- **Key mode is clearly marked:** a startup log line ("Gemini API key mode: made-up documents only"), a permanent banner in the UI, and a checkbox on the upload page ("This is a made-up document") that must be ticked before upload.
+- **Key mode is clearly marked:** a startup log line ("Gemini API key mode: made-up documents only") and a permanent banner in the UI. The checkbox on the upload page ("This is a made-up document"), which must be ticked before upload, is built with the upload page in PR 6.
+- **Address guard:** every AI request passes a check that allows only `aiplatform.eu.rep.googleapis.com` with `/locations/eu/` (Vertex) or the Gemini API host (key mode), over HTTPS. Anything else is refused before it is sent. The SDK's own retries are off, so there is one retry rule.
 - **`src/lib/ai/embeddings.ts`:**
   - `EMBEDDING_MODEL = 'gemini-embedding-2'` and `EMBEDDING_DIM = 768`, used by both `embedDocument` and `embedQuery`;
   - bounded concurrency, and retry with backoff on 429/5xx;
@@ -249,10 +250,12 @@ Numbers can be overridden by env. The embedding model and size live only in
   - the prefixes are correct;
   - a wrong length throws;
   - the migration's `vector(768)` equals `EMBEDDING_DIM`;
-  - an opt-in live smoke test (`RUN_LIVE_EVAL=1`) embeds one made-up sentence through `eu`.
+  - an opt-in live smoke test (`RUN_LIVE_EVAL=1`, `npm run test:live`) embeds one made-up sentence through `eu`.
+  - the address guard refuses `global`, single regions, the plain `aiplatform` host and plain HTTP, and the client always uses it.
 
 ## PR 6: Upload and background ingestion
 ### Upload
+- In Gemini API key mode, the upload page has a "This is a made-up document" checkbox that must be ticked (moved here from PR 5).
 - `POST /api/upload/sign` (admin) checks the extension and declared size, then returns a signed upload URL. Storage enforces 10MB.
 - `POST /api/ingest {path}` (admin) creates an `ingest_jobs` row and returns **202**.
   - Columns: `id, file_name, storage_path, status queued|processing|retrying|done|failed, attempt, error_code, chunk_count, lease_until, created_by, timestamps`.
