@@ -164,3 +164,56 @@ describe("AI_FAKE (made-up vectors, local tests only)", () => {
     expect(problems({ ...base, AI_FAKE: "yes" })).toContainEqual(expect.stringMatching(/^AI_FAKE/));
   });
 });
+
+describe("parseEnv: demo (Vercel Hobby, made-up data only)", () => {
+  const demo = {
+    NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnop.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    SUPABASE_SECRET_KEY: "sb_secret_test",
+    APP_ENV: "demo",
+    APP_URL: "https://support-demo.example.com",
+    CRON_SECRET: "x".repeat(32),
+    GEMINI_API_KEY: "made-up-key",
+  };
+
+  it("accepts a Gemini API key, no Sentry DSN and link invites", () => {
+    const env = parseEnv({ ...demo, INVITE_DELIVERY: "link" });
+    expect(env).toMatchObject({ APP_ENV: "demo", AI_MODE: "gemini-api-key", INVITE_DELIVERY: "link" });
+    expect(env.SENTRY_DSN).toBeUndefined();
+  });
+
+  it("refuses fake AI", () => {
+    expect(problems({ ...demo, AI_FAKE: "1" })).toContain("AI_FAKE: is not allowed when APP_ENV=demo");
+  });
+
+  it("needs an https app address, an https Supabase address and a long cron secret", () => {
+    expect(problems({ ...demo, APP_URL: undefined })).toEqual(["APP_URL: must be an https:// address when APP_ENV=demo"]);
+    expect(problems({ ...demo, APP_URL: "http://support-demo.example.com" })).toHaveLength(1);
+    expect(problems({ ...demo, CRON_SECRET: "short" })).toEqual(["CRON_SECRET: must be at least 32 characters when APP_ENV=demo"]);
+    expect(problems({ ...demo, NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" })).toEqual([
+      "NEXT_PUBLIC_SUPABASE_URL: must be https:// when APP_ENV=demo",
+    ]);
+  });
+
+  it("without a key, follows the Vertex rules (eu only)", () => {
+    expect(problems({ ...demo, GEMINI_API_KEY: undefined, GOOGLE_CLOUD_PROJECT: "p", GOOGLE_CLOUD_LOCATION: "global" })[0]).toMatch(
+      /^GOOGLE_CLOUD_LOCATION:/,
+    );
+  });
+});
+
+describe("parseEnv: test and prod rules are unchanged by the demo", () => {
+  const prod = { ...base, SENTRY_DSN: "https://key@o1.ingest.de.sentry.io/1" };
+  it.each(["test", "prod"])("%s still refuses a Gemini API key, fake AI and link invites", (appEnv) => {
+    expect(problems({ ...prod, APP_ENV: appEnv, GEMINI_API_KEY: "k" })).toEqual([
+      `GEMINI_API_KEY: is not allowed when APP_ENV=${appEnv}; use Vertex AI`,
+    ]);
+    expect(problems({ ...prod, APP_ENV: appEnv, AI_FAKE: "1" })).toEqual([`AI_FAKE: is not allowed when APP_ENV=${appEnv}`]);
+    expect(problems({ ...prod, APP_ENV: appEnv, INVITE_DELIVERY: "link" })).toEqual([
+      `INVITE_DELIVERY: "link" is not allowed when APP_ENV=${appEnv}`,
+    ]);
+  });
+  it("invites by email by default", () => {
+    expect(parseEnv(base).INVITE_DELIVERY).toBe("email");
+  });
+});

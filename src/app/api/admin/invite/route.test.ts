@@ -93,4 +93,18 @@ describe("POST /api/admin/invite", () => {
     expect(logged()).toContain("admin.invite_failed");
     expect(logged()).not.toContain("private.person");
   });
+
+  it("in link mode, returns the one-time link once, uncached, and never logs it", async () => {
+    vi.mocked(inviteUser).mockResolvedValue({
+      ok: true,
+      userId: "7d3e6f1a-2222-4333-8444-955566667777",
+      link: "https://support-demo.example.com/auth/confirm?token_hash=made-up-hash&type=invite",
+    });
+    const res = await post({ email: "new.staff@example.com" });
+    expect(res.status).toBe(201);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect((await res.json()).link).toContain("token_hash=made-up-hash");
+    expect(logged()).not.toContain("made-up-hash");
+    expect(logged()).not.toContain("new.staff");
+  });
 });

@@ -10,6 +10,13 @@ import { withRoute } from "@/lib/observability/with-route";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /**
+ * Processing runs after the response, inside this same function call, so on
+ * Vercel it gets the plan's full limit (see DEMO_INGEST). A plain number:
+ * Next reads it at build time. A test keeps it equal to VERCEL_MAX_DURATION_S.
+ */
+export const maxDuration = 300;
+
+/**
  * POST {path, fileName, madeUp?} (admins only), after the browser uploaded
  * the file: checks the file's real content, creates an upload job and
  * answers 202 {jobId}. Processing runs in the background; the page polls

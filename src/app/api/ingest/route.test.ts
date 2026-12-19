@@ -101,4 +101,10 @@ describe("POST /api/ingest", () => {
     expect((await post({ path: `${PATH}.txt`, fileName: "a.txt" })).status).toBe(400);
     expect((await post({ path: `${PATH}.txt`, fileName: "a.txt", madeUp: true })).status).toBe(202);
   });
+
+  it("in the demo, refuses until confirmed as made up even with Vertex AI", async () => {
+    vi.mocked(getServerEnv).mockReturnValue({ AI_MODE: "vertex", APP_ENV: "demo" } as never);
+    expect((await post({ path: `${PATH}.txt`, fileName: "a.txt" })).status).toBe(400);
+    expect((await post({ path: `${PATH}.txt`, fileName: "a.txt", madeUp: true })).status).toBe(202);
+  });
 });

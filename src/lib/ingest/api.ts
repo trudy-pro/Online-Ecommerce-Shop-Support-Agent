@@ -15,9 +15,15 @@ export const FILE_ERROR_STATUS: Record<string, number> = {
   wrong_type: 415,
 };
 
-/** In Gemini API key mode every upload must be confirmed as made up. */
+/** Whether each upload must be confirmed as made up: in Gemini API key mode, and always in the demo. */
+export function madeUpConfirmationNeeded(): boolean {
+  const env = getServerEnv();
+  return env.AI_MODE === "gemini-api-key" || env.APP_ENV === "demo";
+}
+
+/** True when the upload must be refused because it wasn't confirmed as made up. */
 export function madeUpRequired(madeUp: boolean | undefined): boolean {
-  return getServerEnv().AI_MODE === "gemini-api-key" && madeUp !== true;
+  return madeUpConfirmationNeeded() && madeUp !== true;
 }
 
 export const notJson = (request: Request) =>

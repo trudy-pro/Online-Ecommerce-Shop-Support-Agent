@@ -7,7 +7,18 @@ import { z } from "zod";
  * from NODE_ENV, which Next.js and the test runners manage.
  */
 
-export const APP_ENVS = ["local", "test", "prod"] as const;
+/**
+ * local: a developer's machine. test, prod: Google Cloud (plan PR 13, later).
+ * demo: a small learning demo on Vercel Hobby + Supabase Free, made-up
+ * documents only (docs/deploy-demo.md). test and prod rules don't change.
+ */
+export const APP_ENVS = ["local", "test", "prod", "demo"] as const;
+
+/** Environments that may use a Gemini Developer API key (made-up documents only). */
+export const KEY_MODE_ENVS: readonly AppEnv[] = ["local", "demo"];
+
+/** How invites reach people: Supabase's email, or a one-time link the admin passes on (local and demo only). */
+export const INVITE_DELIVERIES = ["email", "link"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
 /**
@@ -50,15 +61,35 @@ const schema = z
     // contacting Google (end-to-end tests). Test and prod refuse it.
     AI_FAKE: z.preprocess(blankToUndefined, z.literal("1").optional()),
 
-    // Error alerts. Optional locally, required in test and prod.
+    // Error alerts. Optional locally and in the demo, required in test and prod.
     SENTRY_DSN: optionalString.pipe(z.url().optional()),
+
+    // The app's public address, e.g. https://<project>.vercel.app. Invite
+    // links are built from it. Required in the demo.
+    APP_URL: optionalString.pipe(z.url().optional()),
+
+    // "link": the Users page shows a one-time invite link to pass on yourself,
+    // instead of Supabase sending an email. Local and demo only.
+    INVITE_DELIVERY: z.preprocess(blankToUndefined, z.enum(INVITE_DELIVERIES).default("email")),
+
+    // Secret that Vercel Cron sends to /api/internal/cleanup-uploads. Required in the demo.
+    CRON_SECRET: optionalString,
   })
   .superRefine((env, ctx) => {
     const problem = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
 
-    if (env.APP_ENV !== "local" && !env.SENTRY_DSN) {
+    if ((env.APP_ENV === "test" || env.APP_ENV === "prod") && !env.SENTRY_DSN) {
       problem("SENTRY_DSN", `is required when APP_ENV=${env.APP_ENV}`);
+    }
+
+    if (env.APP_ENV === "demo") {
+      if (!env.APP_URL?.startsWith("https://")) problem("APP_URL", "must be an https:// address when APP_ENV=demo");
+      if (!env.CRON_SECRET || env.CRON_SECRET.length < 32) problem("CRON_SECRET", "must be at least 32 characters when APP_ENV=demo");
+      if (!env.NEXT_PUBLIC_SUPABASE_URL.startsWith("https://")) problem("NEXT_PUBLIC_SUPABASE_URL", "must be https:// when APP_ENV=demo");
+    }
+    if (env.INVITE_DELIVERY === "link" && !KEY_MODE_ENVS.includes(env.APP_ENV)) {
+      problem("INVITE_DELIVERY", `"link" is not allowed when APP_ENV=${env.APP_ENV}`);
     }
 
     if (env.AI_FAKE) {
@@ -67,7 +98,7 @@ const schema = z
     }
 
     if (env.GEMINI_API_KEY) {
-      if (env.APP_ENV !== "local") {
+      if (!KEY_MODE_ENVS.includes(env.APP_ENV)) {
         problem("GEMINI_API_KEY", `is not allowed when APP_ENV=${env.APP_ENV}; use Vertex AI`);
       }
       // Key mode never touches Vertex, so project and location are not needed.
@@ -86,8 +117,8 @@ const schema = z
 type ParsedEnv = z.infer<typeof schema>;
 
 /**
- * How the app reaches Gemini. "gemini-api-key" and "fake" (no Google at all)
- * exist only when APP_ENV=local.
+ * How the app reaches Gemini. "gemini-api-key" exists only when APP_ENV is
+ * local or demo; "fake" (no Google at all) only when APP_ENV=local.
  */
 export type AiMode = "vertex" | "gemini-api-key" | "fake";
 

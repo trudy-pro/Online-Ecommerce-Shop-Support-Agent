@@ -13,7 +13,7 @@ function isIgnored(path: string): boolean {
 }
 
 describe(".gitignore", () => {
-  it.each([".env", ".env.local", ".env.production", ".env.test.local", "supabase/.temp/x"])(
+  it.each([".env", ".env.local", ".env.production", ".env.test.local", ".env.demo", "supabase/.temp/x"])(
     "ignores %s",
     (path) => expect(isIgnored(path)).toBe(true),
   );

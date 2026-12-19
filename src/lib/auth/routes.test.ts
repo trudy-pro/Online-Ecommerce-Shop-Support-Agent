@@ -3,7 +3,7 @@ import { hasSessionCookie, isAdminPath, isApiPath, isPublicPath } from "./routes
 
 describe("isPublicPath", () => {
   it("lets anyone open the sign-in and invite pages", () => {
-    for (const path of ["/login", "/auth/confirm", "/auth/invalid-link"]) expect(isPublicPath(path)).toBe(true);
+    for (const path of ["/login", "/auth/confirm", "/auth/invalid-link", "/api/internal/cleanup-uploads"]) expect(isPublicPath(path)).toBe(true);
   });
 
   it("keeps everything else behind sign-in", () => {

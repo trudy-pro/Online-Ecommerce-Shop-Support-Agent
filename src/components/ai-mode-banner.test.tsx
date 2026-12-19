@@ -7,8 +7,8 @@ vi.mock("@/lib/env", () => ({ getServerEnv: vi.fn() }));
 import { getServerEnv } from "@/lib/env";
 import { AiModeBanner } from "./ai-mode-banner";
 
-async function render(aiMode: string) {
-  vi.mocked(getServerEnv).mockReturnValue({ AI_MODE: aiMode } as never);
+async function render(aiMode: string, appEnv = "local") {
+  vi.mocked(getServerEnv).mockReturnValue({ AI_MODE: aiMode, APP_ENV: appEnv } as never);
   const element = await AiModeBanner();
   return element ? renderToStaticMarkup(element) : "";
 }
@@ -24,6 +24,13 @@ describe("AiModeBanner", () => {
     expect(html).toContain("bg-red-700");
     expect(html).toContain("Fake AI mode:");
     expect(html).toContain("never for real use");
+  });
+
+  it.each(["gemini-api-key", "vertex"])("in the demo, always warns that data must be made up (%s)", async (mode) => {
+    const html = await render(mode, "demo");
+    expect(html).toContain('data-testid="demo-banner"');
+    expect(html).toContain("Made-up data only.");
+    expect(html).not.toContain("Gemini API key mode");
   });
 
   it("shows nothing with Vertex AI", async () => {

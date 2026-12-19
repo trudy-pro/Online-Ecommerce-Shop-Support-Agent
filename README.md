@@ -76,6 +76,11 @@ locally: leave `SENTRY_DSN` empty.
   - Without `SENTRY_DSN`: nothing is sent; it prints what Sentry would get.
   - With `SENTRY_DSN`: it sends the alert and prints the event id.
 
+## Online demo (plan only)
+[docs/deploy-demo.md](docs/deploy-demo.md) plans a small personal demo on
+Vercel Hobby and Supabase Free, with made-up data only. It lists every step
+and anything that could cost money. Nothing is deployed by the code.
+
 ## Tests
 - `npm run check`: lint, typecheck, unit tests
 - `npm run test:db`: database tests (pgTAP), local Supabase must be running

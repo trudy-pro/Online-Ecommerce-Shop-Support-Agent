@@ -21,7 +21,9 @@
     "test:live": "RUN_LIVE_EVAL=1 vitest run src/lib/ai/embeddings.live.test.ts src/lib/chat/chat.live.test.ts src/lib/eval/threshold.live.test.ts",
     "uploads:sweep": "tsx scripts/uploads-sweep.ts",
     "samples": "tsx scripts/make-sample-documents.ts",
-    "eval:threshold": "tsx --conditions=react-server scripts/eval-threshold.ts"
+    "eval:threshold": "tsx --conditions=react-server scripts/eval-threshold.ts",
+    "deploy:check": "tsx --conditions=react-server --env-file=.env.demo scripts/check-deploy.ts",
+    "users:demo": "tsx --env-file=.env.demo scripts/users.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

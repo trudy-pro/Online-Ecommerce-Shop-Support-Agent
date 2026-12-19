@@ -41,6 +41,22 @@ export const INGEST = {
   orphanAfterMs: 24 * 60 * 60_000,
 } as const;
 
+/** Vercel Hobby's limit for one function call, in seconds (the demo runs uploads inside it). */
+export const VERCEL_MAX_DURATION_S = 300;
+
+/**
+ * Upload timing in the demo: every attempt and the waits between them run in
+ * the one function call that received the upload, so together they must end
+ * well before VERCEL_MAX_DURATION_S (a test checks this). With the 500-part
+ * cap, one attempt normally needs well under a minute.
+ */
+export const DEMO_INGEST = {
+  workerBudgetMs: 75_000,
+  retryDelaysMs: [5_000, 15_000],
+  /** Left for the upload check before processing starts, and for the response. */
+  marginMs: 40_000,
+} as const;
+
 /** Times on screens are shown in the shop's time zone. */
 export const TIME_ZONE = "Europe/Zurich";
 
@@ -88,3 +104,20 @@ export const RATE_LIMITS = {
   upload: [{ max: 20, windowSeconds: 3_600 }],
 } as const;
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
+
+/**
+ * Lower limits and a shorter chat retention for the demo (Vercel Hobby +
+ * Supabase Free, made-up data only). Applied once to the demo database with
+ * supabase/demo/demo-settings.sql; `npm run deploy:check` and a test keep the
+ * two in step. Bounds Gemini cost: at most chat × invited people per day.
+ */
+export const DEMO_SETTINGS = {
+  rateLimits: {
+    chat: [
+      { max: 10, windowSeconds: 60 },
+      { max: 50, windowSeconds: 86_400 },
+    ],
+    upload: [{ max: 5, windowSeconds: 86_400 }],
+  },
+  chatRetentionDays: 7,
+} as const satisfies { rateLimits: Record<RateLimitBucket, readonly { max: number; windowSeconds: number }[]>; chatRetentionDays: number };
