@@ -83,6 +83,10 @@ locally: leave `SENTRY_DSN` empty.
 - `npm run test:e2e`: browser tests (Playwright); the sign-in and upload tests need local
   Supabase. They use fake AI (`AI_FAKE=1`), so nothing goes to Google
 - `npm run test:live`: sends one made-up sentence and one made-up injection test to Google for real (needs Vertex AI access or a
-  local `GEMINI_API_KEY`). Off in every other test run.
+  local `GEMINI_API_KEY`). Off in every other test run. It also re-checks the
+  match threshold on the evaluation set.
+- `npm run eval:threshold`: how well each match threshold (0.30–0.90) works on
+  your evaluation questions; `-- --sample` for the made-up sample set. See
+  [eval/README.md](eval/README.md).
 
 See `CLAUDE.md` for project rules.
