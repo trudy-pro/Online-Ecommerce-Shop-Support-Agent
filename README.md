@@ -30,6 +30,17 @@ Change someone's role with `npm run users -- set-role <email> admin` (or
 `staff`). It applies from their next request: the app and the database read
 the role from the account, not from the sign-in token.
 
+## Asking questions
+Everyone signed in can ask at **Ask** (http://localhost:3000/chat). Answers
+come only from the uploaded documents, with each source shown as
+"file · upload date". Fixed replies:
+- nothing relevant found: "Not in the knowledge base. Please escalate."
+- a question in another language: "Only English is supported for now. Please escalate."
+- a card number in the question: it is removed before anything is saved or
+  sent anywhere, and the reply asks not to share payment details.
+
+Conversations are private to each person and listed on the left.
+
 ## Uploading documents
 Admins upload shop documents at **Upload** (http://localhost:3000/admin/upload):
 PDF, Word (.docx), PowerPoint (.pptx) or plain text, up to 10 MB. The page
@@ -61,7 +72,7 @@ locally: leave `SENTRY_DSN` empty.
 - `npm run test:integration`: sign-in, invite, role and upload tests against local Supabase
 - `npm run test:e2e`: browser tests (Playwright); the sign-in and upload tests need local
   Supabase. They use fake AI (`AI_FAKE=1`), so nothing goes to Google
-- `npm run test:live`: sends one made-up sentence to Google for real (needs Vertex AI access or a
+- `npm run test:live`: sends one made-up sentence and one made-up injection test to Google for real (needs Vertex AI access or a
   local `GEMINI_API_KEY`). Off in every other test run.
 
 See `CLAUDE.md` for project rules.

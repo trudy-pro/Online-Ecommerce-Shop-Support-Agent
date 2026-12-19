@@ -11,6 +11,11 @@ async function Home() {
     <div className={ui.card}>
       <h1 className={ui.title}>{m.title}</h1>
       <p className={`mt-2 ${ui.muted}`}>{m.intro}</p>
+      <p className="mt-6">
+        <Link href="/chat" className={ui.button}>
+          {m.chatLink}
+        </Link>
+      </p>
       {user.isAdmin && (
         <p className="mt-6">
           <Link href="/admin/users" className={ui.link}>

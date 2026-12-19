@@ -15,6 +15,9 @@ export async function AppHeader() {
         <Link href="/" className="font-semibold">
           {messages.appName}
         </Link>
+        <Link href="/chat" className="hover:underline">
+          {m.chat}
+        </Link>
         {user.isAdmin && (
           <>
             <Link href="/admin/upload" className="hover:underline">

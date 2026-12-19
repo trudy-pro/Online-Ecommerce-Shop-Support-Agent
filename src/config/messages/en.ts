@@ -12,8 +12,18 @@ export const en = {
   aiKeyModeBanner: "Gemini API key mode: made-up documents only. Never upload real company or customer documents here.",
   aiFakeModeTitle: "Fake AI mode",
   aiFakeModeBanner: "Search results and answers are made up and nothing is sent to Google. For local tests only, never for real use.",
+  /**
+   * Fixed replies. Code compares answers with these exact strings, so change
+   * them here only.
+   */
+  replies: {
+    notFound: "Not in the knowledge base. Please escalate.",
+    language: "Only English is supported for now. Please escalate.",
+    paymentData: "Please don't share card or payment details here. I've removed them from this chat.",
+  },
   nav: {
     home: "Home",
+    chat: "Ask",
     users: "Users",
     upload: "Upload",
     documents: "Documents",
@@ -54,8 +64,28 @@ export const en = {
   },
   home: {
     title: "Support Assistant",
-    intro: "You're signed in. Answers from shop documents arrive in a later release.",
+    intro: "Ask questions about delivery, returns, damaged books, payment, gift cards and e-books. Answers come from the shop documents, with their sources.",
+    chatLink: "Ask a question",
     adminLink: "Invite staff",
+  },
+  chat: {
+    title: "Ask the shop documents",
+    intro: "Answers come only from the uploaded shop documents, with their sources. Book prices, stock and orders can't be checked here.",
+    formLabel: "Ask a question",
+    question: "Your question",
+    placeholder: "e.g. How long does delivery to Germany take?",
+    send: "Ask",
+    sending: "Looking it up…",
+    newConversation: "New conversation",
+    conversations: "Conversations",
+    noConversations: "No conversations yet.",
+    empty: "Ask your first question below.",
+    you: "You",
+    assistant: "Assistant",
+    sources: "Sources",
+    tooLong: (max: number) => `Questions can be at most ${max} characters.`,
+    unavailable: "The assistant isn't available right now. Please try again in a moment.",
+    failed: "Something went wrong. Please try again.",
   },
   users: {
     title: "Users",
