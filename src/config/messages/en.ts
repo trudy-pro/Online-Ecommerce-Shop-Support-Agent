@@ -1,3 +1,5 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
+
 /**
  * Every fixed text users see, in English. Another language is another file
  * with the same shape (see docs/plan.md, "Languages").
@@ -31,12 +33,12 @@ export const en = {
   },
   password: {
     title: "Choose your password",
-    intro: "Use at least 8 characters. Any letters, numbers or symbols are fine.",
+    intro: `Use at least ${MIN_PASSWORD_LENGTH} characters. A short sentence is easy to remember and hard to guess.`,
     newPassword: "New password",
     confirm: "Repeat the password",
     submit: "Save password",
     submitting: "Saving…",
-    tooShort: "Use at least 8 characters.",
+    tooShort: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
     mismatch: "The two passwords don't match.",
     weak: "This password is too easy to guess. Please choose another one.",
     samePassword: "Choose a password you haven't used here before.",

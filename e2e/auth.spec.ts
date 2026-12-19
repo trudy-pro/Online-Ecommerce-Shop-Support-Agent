@@ -107,7 +107,7 @@ test("an admin invites staff, who accepts, chooses a password and signs in as st
   await pw.getByLabel("New password").fill("short");
   await pw.getByLabel("Repeat the password").fill("short");
   await pw.getByRole("button", { name: "Save password" }).click();
-  await expect(formError(staffPage, "Choose your password")).toHaveText("Use at least 8 characters.");
+  await expect(formError(staffPage, "Choose your password")).toHaveText("Use at least 12 characters.");
   const password = randomPassword();
   await pw.getByLabel("New password").fill(password);
   await pw.getByLabel("Repeat the password").fill(password + "x");

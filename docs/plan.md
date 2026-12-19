@@ -230,6 +230,7 @@ Numbers can be overridden by env. The embedding model and size live only in
   - app code asks Supabase Auth for the user on every request (`getUser`);
   - tests: pgTAP, integration and Playwright show that a removed admin is refused on the very next request.
 - `npm run users -- invite <email> --admin` creates the first admin. No passwords in the code or repo.
+- Passwords: at least 12 characters, in the app and in Supabase Auth (`MIN_PASSWORD_LENGTH`); `password.test.ts` checks both and the screen texts.
 - Production auth settings (sign-up off, password length, the invite email template, SMTP) are applied and checked in PR 13.
 
 ## PR 5: AI client and embeddings (`eu`, one model, one size)

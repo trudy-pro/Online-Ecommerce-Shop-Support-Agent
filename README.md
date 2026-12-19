@@ -23,7 +23,7 @@ ever stored in the code or sent by email; each person chooses their own.
 2. Locally, Supabase doesn't send real email. Open the local inbox at
    http://127.0.0.1:54324, open the invite and click the link (it works once,
    for 1 hour).
-3. Choose a password (at least 8 characters). You're signed in.
+3. Choose a password (at least 12 characters). You're signed in.
 4. As an admin, invite staff at **Users** (http://localhost:3000/admin/users).
 
 Change someone's role with `npm run users -- set-role <email> admin` (or

@@ -96,6 +96,8 @@ describe("invites", () => {
     const client = await signIn(user.email, user.password);
     const { error } = await client.auth.updateUser({ password: "a".repeat(MIN_PASSWORD_LENGTH - 1) });
     expect(error?.code).toBe("weak_password");
+    // Exactly the minimum is accepted.
+    expect((await client.auth.updateUser({ password: randomPassword().slice(0, MIN_PASSWORD_LENGTH) })).error).toBeNull();
   });
 });
 
