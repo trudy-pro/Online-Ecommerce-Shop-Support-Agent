@@ -527,6 +527,10 @@ it worked locally.
   can't read chats, feedback, settings or rate-limit events, and that anon has
   nothing. Without the grants it fails with "permission denied for table
   ingest_jobs", the demo's error. Unit tests for the new deploy:check rules.
+- **Fix (same day):** `deploy:check` compared the rate limits as JSON text,
+  but Postgres jsonb reorders keys (`max` before `bucket`), so correct limits
+  were reported as wrong. It now compares bucket, max and window by value;
+  the test uses the exact output of the hosted demo.
 
 ## PR 13: Deployment, environments, cost limits, backups, rollback (phase 1 release) (later: Google Cloud)
 ### Environments

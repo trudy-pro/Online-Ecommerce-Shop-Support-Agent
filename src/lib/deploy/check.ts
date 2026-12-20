@@ -19,6 +19,20 @@ export type AuthSettings = { disable_signup?: boolean };
 
 export const REQUIRED_CRON_JOBS = ["purge-chat-history", "purge-rate-limit-events"] as const;
 
+/**
+ * Rate-limit rows as plain text for comparing, by value: bucket, max, window.
+ * Postgres jsonb reorders object keys (shorter first: "max" before "bucket"),
+ * so comparing JSON text would fail even when every value matches.
+ */
+function limitKey(rows: readonly { bucket: string; max: number; window_seconds: number }[]): string[] {
+  return rows.map((r) => `${r.bucket} ${Number(r.max)}/${Number(r.window_seconds)}s`).sort();
+}
+
+/** True when the report's limits are exactly the demo's, whatever the key or row order. */
+export function hasDemoLimits(rows: DeploymentReport["rate_limits"]): boolean {
+  return JSON.stringify(limitKey(rows)) === JSON.stringify(limitKey(expectedDemoLimits()));
+}
+
 /** The demo's rate limits as rows, sorted like deployment_report(). */
 export function expectedDemoLimits() {
   return Object.entries(DEMO_SETTINGS.rateLimits)
@@ -44,8 +58,7 @@ export function checkDemoDeployment(env: Pick<ServerEnv, "APP_ENV" | "AI_MODE" |
     if (!found) problems.push(`Scheduled database job missing: ${job} (run the migrations).`);
     else if (!found.active) problems.push(`Scheduled database job is paused: ${job}.`);
   }
-  const want = JSON.stringify(expectedDemoLimits());
-  if (JSON.stringify(report.rate_limits) !== want) problems.push("Rate limits aren't the demo's: run supabase/demo/demo-settings.sql.");
+  if (!hasDemoLimits(report.rate_limits)) problems.push("Rate limits aren't the demo's: run supabase/demo/demo-settings.sql.");
   if (report.chat_retention_days !== DEMO_SETTINGS.chatRetentionDays) {
     problems.push(`Chat retention must be ${DEMO_SETTINGS.chatRetentionDays} days: run supabase/demo/demo-settings.sql.`);
   }
