@@ -87,13 +87,18 @@ Two ways:
    - **Domain needed:** most providers require a domain you own, which costs
      money each year.
    - **Rate limit:** Supabase then allows 30 emails an hour (changeable).
-   - **Template:** also paste the invite template from
-     `supabase/templates/invite.html` into Authentication → Emails →
-     Templates → Invite user, and set `INVITE_DELIVERY=email`.
+   - **Templates:** also paste `supabase/templates/invite.html` into
+     Authentication → Emails → Templates → Invite user, and
+     `supabase/templates/recovery.html` into Reset password. Set
+     `INVITE_DELIVERY=email`. Supabase's own templates link elsewhere and
+     won't work with the app.
 
-Password resets don't exist in the app yet. An admin sends a new invite link
-instead: delete the person in Supabase (Authentication → Users), then invite
-again.
+**Password resets** work the same way, by an admin, from your computer:
+`npm run users:demo -- reset <email> --link` prints a one-time link to
+choose a new password. It has the same expiry and the same care as an invite
+link. The old password works until the new one is saved. There's no public
+"forgot password" form, so nobody can find out which addresses have an
+account.
 
 ## Steps for you
 

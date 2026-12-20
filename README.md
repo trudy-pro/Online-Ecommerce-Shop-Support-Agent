@@ -30,6 +30,10 @@ Change someone's role with `npm run users -- set-role <email> admin` (or
 `staff`). It applies from their next request: the app and the database read
 the role from the account, not from the sign-in token.
 
+Forgot a password? `npm run users -- reset <email> --link` prints a one-time
+link to choose a new one (or leave out `--link` to send the reset email). The
+old password works until the new one is saved.
+
 ## Asking questions
 Everyone signed in can ask at **Ask** (http://localhost:3000/chat). Answers
 come only from the uploaded documents, with each source shown as

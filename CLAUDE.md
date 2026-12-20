@@ -40,13 +40,14 @@ modelled on.
 - `npm run test:db`: pgTAP (local Supabase must be running)
 - `npm run test:integration`: Vitest against local Supabase (`src/**/*.integration.test.ts`)
 - `npm run test:live`: opt-in, made-up embedding, injection and threshold-guard tests against Google for real (`RUN_LIVE_EVAL=1`)
-- `npm run users -- invite <email> [--admin]` / `set-role <email> admin|staff`: manage accounts
+- `npm run users -- invite <email> [--admin] [--link]` / `set-role <email> admin|staff` /
+  `reset <email> [--link]`: manage accounts (reset sends an email or prints a one-time link)
 - `npm run test:e2e`: Playwright (builds and starts the app on port 3100, with `AI_FAKE=1`)
 - `npm run uploads:sweep`: deletes raw uploads no longer needed, marks abandoned upload jobs failed
 - `npm run samples`: rewrites the made-up sample documents in `docs/sample-documents/`
 - `npm run eval:threshold [-- --sample]`: sweeps `MATCH_THRESHOLD` over `eval/` (see `eval/README.md`); real embeddings, nothing stored
 - `npm run deploy:check`: checks the demo deployment (reads `.env.demo`, git-ignored)
-- `npm run users:demo -- invite <email> [--admin] [--link]`: manage demo accounts (`.env.demo`)
+- `npm run users:demo -- invite|set-role|reset …`: the same for demo accounts (`.env.demo`)
 - `npm run alert:test`: sends a test alert with made-up personal data (dry run
   without `SENTRY_DSN`) and shows what Sentry receives
 

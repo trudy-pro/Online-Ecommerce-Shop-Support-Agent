@@ -101,6 +101,43 @@ describe("invites", () => {
   });
 });
 
+describe("password reset", () => {
+  it("a reset link lets an existing user choose a new password; the old one then stops working", async () => {
+    const user = await createUser();
+    const { data: link, error } = await admin.auth.admin.generateLink({ type: "recovery", email: user.email });
+    expect(error).toBeNull();
+
+    // What /auth/confirm does with a reset link.
+    const resetting = asVisitor();
+    const verified = await resetting.auth.verifyOtp({ type: "recovery", token_hash: link.properties!.hashed_token });
+    expect(verified.error).toBeNull();
+    expect(verified.data.user?.id).toBe(user.id);
+
+    // What /account/password does: no current password needed after a reset link.
+    const password = randomPassword();
+    expect((await resetting.auth.updateUser({ password })).error).toBeNull();
+
+    expect((await asVisitor().auth.signInWithPassword({ email: user.email, password: user.password })).error).not.toBeNull();
+    const again = await signIn(user.email, password);
+    expect((await again.auth.getUser()).data.user?.id).toBe(user.id);
+  });
+
+  it("a reset link works only once and doesn't work as an invite", async () => {
+    const user = await createUser();
+    const { data: link } = await admin.auth.admin.generateLink({ type: "recovery", email: user.email });
+    const token_hash = link.properties!.hashed_token;
+    expect((await asVisitor().auth.verifyOtp({ type: "invite", token_hash })).error).not.toBeNull();
+    expect((await asVisitor().auth.verifyOtp({ type: "recovery", token_hash })).error).toBeNull();
+    expect((await asVisitor().auth.verifyOtp({ type: "recovery", token_hash })).error).not.toBeNull();
+  });
+
+  it("no reset link is made for an address without an account", async () => {
+    const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email: madeUpEmail() });
+    expect(error).not.toBeNull();
+    expect(data.properties).toBeNull();
+  });
+});
+
 describe("removing the admin role", () => {
   it("takes effect on the very next request, although the token still says admin", async () => {
     const user = await createUser("admin");

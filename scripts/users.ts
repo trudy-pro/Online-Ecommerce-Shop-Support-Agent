@@ -5,15 +5,26 @@
  *   npm run users -- invite you@example.com --admin
  *   npm run users -- invite you@example.com --admin --link   (no email: prints a one-time link)
  *   npm run users -- set-role someone@example.com staff     (or admin)
+ *   npm run users -- reset someone@example.com --link        (prints a one-time password-reset link)
+ *   npm run users -- reset someone@example.com               (sends the reset email instead)
  *
  * Uses SUPABASE_SECRET_KEY and NEXT_PUBLIC_SUPABASE_URL from .env.local.
- * No password is ever set here: the invite email lets the person choose one.
+ * No password is ever set or shown here: the invite or reset link lets the
+ * person choose one themselves.
  * A role change takes effect on the person's next request.
  */
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
+import { confirmLink } from "../src/lib/auth/links";
 
 loadEnvConfig(process.cwd());
+
+const USAGE = [
+  "Usage:",
+  "  npm run users -- invite <email> [--admin] [--link]",
+  "  npm run users -- set-role <email> admin|staff",
+  "  npm run users -- reset <email> [--link]",
+].join("\n");
 
 function fail(message: string): never {
   console.error(message);
@@ -50,7 +61,7 @@ async function main() {
   const asLink = rest.includes("--link");
   const email = rawEmail?.trim().toLowerCase();
   if (!email || !email.includes("@")) {
-    fail("Usage:\n  npm run users -- invite <email> [--admin] [--link]\n  npm run users -- set-role <email> admin|staff");
+    fail(USAGE);
   }
   console.log(`Supabase: ${new URL(url!).host}`);
 
@@ -62,9 +73,7 @@ async function main() {
     const token = data?.properties?.hashed_token;
     if (error || !data?.user || !token) fail(`Couldn't create the invite (${error?.code ?? error?.status}).`);
     if (asAdmin) await setRole(data.user.id, true);
-    const link = new URL("/auth/confirm", appUrl);
-    link.searchParams.set("token_hash", token);
-    link.searchParams.set("type", "invite");
+    const link = confirmLink(appUrl, token, "invite");
     console.log(`Account created${asAdmin ? " (admin)" : ""}. One-time link (works once, expires as set in Supabase):\n${link}`);
     return;
   }
@@ -78,12 +87,35 @@ async function main() {
     }
     return;
   }
+  if (command === "reset") {
+    // Only for existing accounts: says so plainly, as this is an admin's tool.
+    // The current password keeps working until the person chooses a new one.
+    await findUserId(email);
+    if (asLink) {
+      const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+      const { data, error } = await supabase.auth.admin.generateLink({ type: "recovery", email });
+      const token = data?.properties?.hashed_token;
+      if (error || !token) fail(`Couldn't create the reset link (${error?.code ?? error?.status}).`);
+      console.log(`One-time password-reset link (works once, expires as set in Supabase). Pass it on privately:\n${confirmLink(appUrl, token, "recovery")}`);
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    if (error?.code === "over_email_send_rate_limit") {
+      fail("Supabase's email limit is reached (on Supabase Free without your own SMTP: 2 emails an hour). Try later, or use --link.");
+    }
+    if (error) fail(`Couldn't send the reset email (${error.code ?? error.status}).`);
+    console.log("Reset email sent. The link in it lets the person choose a new password.");
+    if (url!.includes("127.0.0.1") || url!.includes("localhost")) {
+      console.log("Local Supabase doesn't send real email: read it at http://127.0.0.1:54324");
+    }
+    return;
+  }
   if (command === "set-role" && (arg === "admin" || arg === "staff")) {
     await setRole(await findUserId(email), arg === "admin");
     console.log(`Role is now ${arg}. It applies from the person's next request.`);
     return;
   }
-  fail("Usage:\n  npm run users -- invite <email> [--admin] [--link]\n  npm run users -- set-role <email> admin|staff");
+  fail(USAGE);
 }
 
 void main();
