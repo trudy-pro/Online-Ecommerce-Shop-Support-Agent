@@ -13,6 +13,8 @@ const good: DeploymentReport = {
   rate_limits: expectedDemoLimits(),
   chat_retention_days: DEMO_SETTINGS.chatRetentionDays,
   uploads_bucket: { public: false, file_size_limit: MAX_UPLOAD_BYTES, allowed_mime_types: ["text/plain"] },
+  missing_grants: [],
+  anon_grants: [],
 };
 
 describe("checkDemoDeployment", () => {
@@ -30,11 +32,20 @@ describe("checkDemoDeployment", () => {
         rate_limits: [{ bucket: "chat", max: 20, window_seconds: 60 }],
         chat_retention_days: 30,
         uploads_bucket: { public: true, file_size_limit: null, allowed_mime_types: null },
+        missing_grants: ["service_role INSERT on public.ingest_jobs"],
+        anon_grants: ["public.zz_forgotten()"],
       },
     );
-    for (const part of ["APP_ENV", "Fake AI", "APP_URL", "sign-up", "documents", "paused: purge-chat-history", "missing: purge-rate-limit-events", "Rate limits", "retention", "private", "10 MB"]) {
+    for (const part of ["APP_ENV", "Fake AI", "APP_URL", "sign-up", "documents", "paused: purge-chat-history", "missing: purge-rate-limit-events", "Rate limits", "retention", "private", "10 MB", "service_role INSERT on public.ingest_jobs", "Anonymous visitors can use: public.zz_forgotten()"]) {
       expect(problems.join("\n")).toContain(part);
     }
+  });
+
+  it("fails safe on a database without the role-grants migration (the hosted demo before the fix)", () => {
+    const { missing_grants: _m, anon_grants: _a, ...old } = good;
+    expect(checkDemoDeployment(env, { disable_signup: true }, old)).toEqual([
+      "Database rights can't be checked: the role-grants migration is missing (run supabase db push).",
+    ]);
   });
 
   it("treats a missing sign-up setting as on (fails safe)", () => {
