@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { DEMO_SETTINGS, MAX_UPLOAD_BYTES } from "@/config/assistant";
-import { checkDemoDeployment, expectedDemoLimits, type DeploymentReport } from "./check";
+import { checkDemoDeployment, expectedDemoLimits, hasDemoLimits, type DeploymentReport } from "./check";
 
 const env = { APP_ENV: "demo", AI_MODE: "gemini-api-key", APP_URL: "https://support-demo.example.com" } as const;
 const good: DeploymentReport = {
@@ -46,6 +46,24 @@ describe("checkDemoDeployment", () => {
     expect(checkDemoDeployment(env, { disable_signup: true }, old)).toEqual([
       "Database rights can't be checked: the role-grants migration is missing (run supabase db push).",
     ]);
+  });
+
+  it("accepts the limits as Postgres really sends them (jsonb puts \"max\" before \"bucket\")", () => {
+    // Exactly what the hosted demo's deployment_report() returned on 2026-12-20.
+    const fromPostgres = JSON.parse(
+      '[{"max":10,"bucket":"chat","window_seconds":60},{"max":50,"bucket":"chat","window_seconds":86400},{"max":5,"bucket":"upload","window_seconds":86400}]',
+    );
+    expect(checkDemoDeployment(env, { disable_signup: true }, { ...good, rate_limits: fromPostgres })).toEqual([]);
+    expect(hasDemoLimits([...fromPostgres].reverse())).toBe(true);
+  });
+
+  it.each([
+    ["a different upload limit", [{ bucket: "chat", max: 10, window_seconds: 60 }, { bucket: "chat", max: 50, window_seconds: 86_400 }, { bucket: "upload", max: 5, window_seconds: 3_600 }]],
+    ["a missing rule", [{ bucket: "chat", max: 10, window_seconds: 60 }, { bucket: "upload", max: 5, window_seconds: 86_400 }]],
+    ["an extra rule", [...expectedDemoLimits(), { bucket: "upload", max: 20, window_seconds: 3_600 }]],
+    ["the normal (non-demo) limits", [{ bucket: "chat", max: 20, window_seconds: 60 }, { bucket: "chat", max: 300, window_seconds: 86_400 }, { bucket: "upload", max: 20, window_seconds: 3_600 }]],
+  ])("still catches %s", (_name, rows) => {
+    expect(hasDemoLimits(rows)).toBe(false);
   });
 
   it("treats a missing sign-up setting as on (fails safe)", () => {
