@@ -283,12 +283,16 @@
       //   "sender_name": "Admin"
       // },
 
-      // Invite email: links to /auth/confirm in our app, which signs the
-      // person in and asks them to choose a password.
+      // Invite and password-reset emails: both link to /auth/confirm in our
+      // app, which signs the person in and asks them to choose a password.
       "template": {
         "invite": {
           "subject": "You're invited to the Support Assistant",
           "content_path": "./supabase/templates/invite.html"
+        },
+        "recovery": {
+          "subject": "Reset your Support Assistant password",
+          "content_path": "./supabase/templates/recovery.html"
         }
       },
 

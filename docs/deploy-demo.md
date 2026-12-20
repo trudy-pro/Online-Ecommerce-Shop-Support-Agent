@@ -87,13 +87,18 @@ Two ways:
    - **Domain needed:** most providers require a domain you own, which costs
      money each year.
    - **Rate limit:** Supabase then allows 30 emails an hour (changeable).
-   - **Template:** also paste the invite template from
-     `supabase/templates/invite.html` into Authentication → Emails →
-     Templates → Invite user, and set `INVITE_DELIVERY=email`.
+   - **Templates:** also paste `supabase/templates/invite.html` into
+     Authentication → Emails → Templates → Invite user, and
+     `supabase/templates/recovery.html` into Reset password. Set
+     `INVITE_DELIVERY=email`. Supabase's own templates link elsewhere and
+     won't work with the app.
 
-Password resets don't exist in the app yet. An admin sends a new invite link
-instead: delete the person in Supabase (Authentication → Users), then invite
-again.
+**Password resets** work the same way, by an admin, from your computer:
+`npm run users:demo -- reset <email> --link` prints a one-time link to
+choose a new password. It has the same expiry and the same care as an invite
+link. The old password works until the new one is saved. There's no public
+"forgot password" form, so nobody can find out which addresses have an
+account.
 
 ## Steps for you
 
@@ -227,6 +232,12 @@ you don't have yet.
   `https://`, `CRON_SECRET` under 32 characters, `AI_FAKE` set.
 - **`npm run deploy:check` can't find the settings:** the file must be called
   `.env.demo` (no space) and sit in the project's top folder.
+- **Forgot your password:** on your computer run
+  `npm run users:demo -- reset you@example.com --link`, open the printed link
+  and choose a new password. Do the same for anyone you invited and pass the
+  link on privately. Without `--link` Supabase sends an email instead, which
+  on the Free plan only reaches members of your Supabase organisation, at
+  2 emails an hour.
 - **Supabase paused the project** (a week without activity): restore it in the
   Supabase dashboard. Paused Free projects can be restored for 90 days.
 - **Uploads stay "processing":** the call was cut off. Wait for the daily

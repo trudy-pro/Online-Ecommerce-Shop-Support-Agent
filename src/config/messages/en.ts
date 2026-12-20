@@ -40,7 +40,7 @@ export const en = {
     password: "Password",
     submit: "Sign in",
     submitting: "Signing in…",
-    noAccount: "No account? Ask an admin to invite you.",
+    noAccount: "No account? Ask an admin to invite you. Forgot your password? Ask an admin for a reset link.",
     // One reply for a wrong email, a wrong password and an unknown account,
     // so the form doesn't reveal who has an account.
     failed: "Email or password is wrong.",
@@ -49,7 +49,7 @@ export const en = {
   },
   invite: {
     linkInvalidTitle: "This link doesn't work",
-    linkInvalid: "The invite link is invalid, already used or expired. Ask an admin to send a new invite.",
+    linkInvalid: "This link is invalid, already used or expired. Ask an admin for a new invite or password reset link.",
     backToSignIn: "Back to sign in",
   },
   password: {
