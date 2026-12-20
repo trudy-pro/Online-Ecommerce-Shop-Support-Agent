@@ -46,7 +46,7 @@ async function signIn(page: Page, email: string, password: string) {
   await f.getByRole("button", { name: "Sign in" }).click();
 }
 
-/** The invite link from the email Supabase sent (caught by local Mailpit). */
+/** The /auth/confirm link from the email Supabase sent (caught by local Mailpit). */
 async function inviteLinkFor(email: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
     const search = await fetch(`${local!.mailpitUrl}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`);
@@ -59,7 +59,7 @@ async function inviteLinkFor(email: string): Promise<string> {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error("invite email not found");
+  throw new Error("email not found");
 }
 
 async function newPage(browser: Browser) {
@@ -129,6 +129,37 @@ test("an admin invites staff, who accepts, chooses a password and signs in as st
   // The same link doesn't work a second time.
   const replay = await newPage(browser);
   await replay.goto(await inviteLinkFor(newcomer));
+  await expect(replay).toHaveURL(/\/auth\/invalid-link$/);
+});
+
+test("a reset email lets someone who forgot their password choose a new one; the link works once", async ({ page, browser }) => {
+  const user = await createUser();
+  // What `npm run users -- reset <email>` does.
+  const { error } = await admin.auth.resetPasswordForEmail(user.email);
+  expect(error).toBeNull();
+  const link = await inviteLinkFor(user.email);
+  expect(link).toContain("type=recovery");
+
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/account\/password$/);
+  const password = randomPassword();
+  const pw = form(page, "Choose your password");
+  await pw.getByLabel("New password").fill(password);
+  await pw.getByLabel("Repeat the password").fill(password);
+  await pw.getByRole("button", { name: "Save password" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId("signed-in-as")).toContainText(user.email);
+
+  // The old password no longer works; the new one does.
+  const other = await newPage(browser);
+  await signIn(other, user.email, user.password);
+  await expect(formError(other, "Sign in")).toHaveText("Email or password is wrong.");
+  await signIn(other, user.email, password);
+  await expect(other.getByTestId("signed-in-as")).toContainText(user.email);
+
+  // The same link doesn't work a second time.
+  const replay = await newPage(browser);
+  await replay.goto(link);
   await expect(replay).toHaveURL(/\/auth\/invalid-link$/);
 });
 

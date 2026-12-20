@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { confirmLink } from "./links";
 
 export const inviteRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
@@ -15,10 +16,7 @@ export type InviteResult =
 
 /** The same address the invite email links to (supabase/templates/invite.html). */
 export function inviteLink(appUrl: string, hashedToken: string): string {
-  const url = new URL("/auth/confirm", appUrl);
-  url.searchParams.set("token_hash", hashedToken);
-  url.searchParams.set("type", "invite");
-  return url.toString();
+  return confirmLink(appUrl, hashedToken, "invite");
 }
 
 /**

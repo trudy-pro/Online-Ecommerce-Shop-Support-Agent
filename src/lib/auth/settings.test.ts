@@ -12,7 +12,7 @@ function supabaseConfig() {
       enable_signup: boolean;
       enable_anonymous_sign_ins: boolean;
       minimum_password_length: number;
-      email: { template: { invite: { content_path: string } } };
+      email: { template: { invite: { content_path: string }; recovery: { content_path: string } } };
     };
   };
 }
@@ -32,6 +32,12 @@ describe("local Supabase auth settings", () => {
   it("the invite email links to /auth/confirm with a one-time token", () => {
     const template = readFileSync(auth.email.template.invite.content_path, "utf8");
     expect(template).toContain("{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite");
+    expect(template).not.toContain("{{ .ConfirmationURL }}");
+  });
+
+  it("the password-reset email links to /auth/confirm with a one-time token", () => {
+    const template = readFileSync(auth.email.template.recovery.content_path, "utf8");
+    expect(template).toContain("{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery");
     expect(template).not.toContain("{{ .ConfirmationURL }}");
   });
 });
