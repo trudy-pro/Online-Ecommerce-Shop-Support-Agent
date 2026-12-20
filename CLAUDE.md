@@ -144,6 +144,12 @@ modelled on.
 - **Security in depth**: RLS on every table; every route handler checks the
   user or admin itself, never relying on middleware alone. Server-side checks
   are the real ones; browser checks are only for convenience.
+- **Database rights are explicit.** New hosted Supabase projects grant roles
+  nothing automatically, and since `…_role_grants.sql` local doesn't either
+  for new tables. A migration that adds a table or function grants exactly
+  what the code uses (revoke from `public` on functions), adds it to
+  `required_role_grants()`, and updates `014_role_grants.test.sql`. anon gets
+  nothing. `deploy:check` reports missing rights and anything anon can reach.
 - **Languages:** English only at first. Never hard-code user-facing text in
   logic; put it in `src/config/messages/<lang>.ts` so a language can be added.
 - **Handover** goes by email to `SUPPORT_EMAIL` (no ticket system). The

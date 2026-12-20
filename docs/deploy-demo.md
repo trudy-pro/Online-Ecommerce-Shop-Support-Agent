@@ -133,7 +133,10 @@ Nothing is created until you do it.
    npx supabase db push
    ```
    This creates the tables, rules, the private `uploads` bucket and the
-   nightly purge jobs. It never touches your local database.
+   nightly purge jobs. It also grants each database role exactly the rights
+   the app needs: new Supabase projects no longer grant them automatically.
+   It never touches your local database. Run it again after every merge
+   that adds a migration.
 5. **Apply the demo settings:** SQL Editor → paste
    `supabase/demo/demo-settings.sql` → Run. This sets the lower limits and
    7-day retention.
@@ -227,6 +230,10 @@ you don't have yet.
   `https://`, `CRON_SECRET` under 32 characters, `AI_FAKE` set.
 - **`npm run deploy:check` can't find the settings:** the file must be called
   `.env.demo` (no space) and sit in the project's top folder.
+- **Uploads fail with "The database didn't respond"**, and `deploy:check`
+  says "Database rights missing" or "can't be checked": the database is
+  missing a migration. Run `npx supabase db push` (step 2.4), then
+  `npm run deploy:check` again.
 - **Supabase paused the project** (a week without activity): restore it in the
   Supabase dashboard. Paused Free projects can be restored for 90 days.
 - **Uploads stay "processing":** the call was cut off. Wait for the daily

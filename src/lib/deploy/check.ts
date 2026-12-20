@@ -8,6 +8,10 @@ export type DeploymentReport = {
   rate_limits: { bucket: string; max: number; window_seconds: number }[];
   chat_retention_days: number | null;
   uploads_bucket: { public: boolean; file_size_limit: number | null; allowed_mime_types: string[] | null } | null;
+  /** Rights the app needs but the database lacks, e.g. "service_role INSERT on public.ingest_jobs" (…_role_grants.sql). */
+  missing_grants?: string[];
+  /** Public tables, views, sequences and functions anonymous visitors could use. Must be empty. */
+  anon_grants?: string[];
 };
 
 /** The public part of Supabase Auth's settings (GET /auth/v1/settings). */
@@ -44,6 +48,16 @@ export function checkDemoDeployment(env: Pick<ServerEnv, "APP_ENV" | "AI_MODE" |
   if (JSON.stringify(report.rate_limits) !== want) problems.push("Rate limits aren't the demo's: run supabase/demo/demo-settings.sql.");
   if (report.chat_retention_days !== DEMO_SETTINGS.chatRetentionDays) {
     problems.push(`Chat retention must be ${DEMO_SETTINGS.chatRetentionDays} days: run supabase/demo/demo-settings.sql.`);
+  }
+  if (!report.missing_grants || !report.anon_grants) {
+    problems.push("Database rights can't be checked: the role-grants migration is missing (run supabase db push).");
+  } else {
+    if (report.missing_grants.length) {
+      problems.push(`Database rights missing (run supabase db push): ${report.missing_grants.join(", ")}.`);
+    }
+    if (report.anon_grants.length) {
+      problems.push(`Anonymous visitors can use: ${report.anon_grants.join(", ")}. Revoke these.`);
+    }
   }
   const bucket = report.uploads_bucket;
   if (!bucket) problems.push("Storage bucket 'uploads' is missing (run the migrations).");
