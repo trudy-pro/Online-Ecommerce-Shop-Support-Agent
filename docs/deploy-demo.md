@@ -167,12 +167,13 @@ you don't have yet.
 
    Never set `AI_FAKE`. The app refuses to start in the demo if it's set.
 3. **Deploy.** This first deployment is expected **not to work**: without
-   `APP_URL` the app refuses to start and shows an error page. Nothing is
-   exposed.
+   `APP_URL` the app refuses to start, and Vercel shows "This page is
+   unavailable" with `500 MIDDLEWARE_INVOCATION_FAILED`. Nothing is exposed.
 4. **Read the address:** Settings → Domains shows the production address,
    for example `https://<your-project>.vercel.app`.
 5. **Add `APP_URL`:** in Settings → Environment Variables, add `APP_URL` with
-   that address. Then, in Settings → Environment Variables, make sure every
+   that address, including `https://` and without a `/` at the end, for
+   example `https://<your-project>.vercel.app`. It isn't secret. Then, in Settings → Environment Variables, make sure every
    variable is set for **Production** only, and mark `SUPABASE_SECRET_KEY`,
    `GEMINI_API_KEY` and `CRON_SECRET` as **Sensitive**. Preview deployments
    stay without them, so previews can't reach the demo database.
@@ -217,6 +218,15 @@ you don't have yet.
 | Custom SMTP for real emails | Usually needs a domain you own | Not needed with invite links |
 
 ## If the demo stops working
+- **"This page is unavailable" with `500 MIDDLEWARE_INVOCATION_FAILED`:** the
+  app's settings check refused a variable. In Vercel, open Logs and find the
+  red line: it names the variable (never its value), for example
+  `APP_URL: must be an https:// address when APP_ENV=demo`. Fix it in
+  Settings → Environment Variables, then **redeploy**: a changed variable is
+  used only by a new deployment. Common causes: `APP_URL` missing or without
+  `https://`, `CRON_SECRET` under 32 characters, `AI_FAKE` set.
+- **`npm run deploy:check` can't find the settings:** the file must be called
+  `.env.demo` (no space) and sit in the project's top folder.
 - **Supabase paused the project** (a week without activity): restore it in the
   Supabase dashboard. Paused Free projects can be restored for 90 days.
 - **Uploads stay "processing":** the call was cut off. Wait for the daily
