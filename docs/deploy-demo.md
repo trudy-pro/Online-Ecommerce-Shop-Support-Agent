@@ -239,6 +239,12 @@ you don't have yet.
   says "Database rights missing" or "can't be checked": the database is
   missing a migration. Run `npx supabase db push` (step 2.4), then
   `npm run deploy:check` again.
+- **Forgot your password:** on your computer run
+  `npm run users:demo -- reset you@example.com --link`, open the printed link
+  and choose a new password. Do the same for anyone you invited and pass the
+  link on privately. Without `--link` Supabase sends an email instead, which
+  on the Free plan only reaches members of your Supabase organisation, at
+  2 emails an hour.
 - **Supabase paused the project** (a week without activity): restore it in the
   Supabase dashboard. Paused Free projects can be restored for 90 days.
 - **Uploads stay "processing":** the call was cut off. Wait for the daily

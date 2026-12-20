@@ -503,7 +503,24 @@ non-commercial demo with made-up data only. Plan, steps and costs:
 - **Region:** `vercel.json` pins functions to Frankfurt (`fra1`); the Supabase
   project is created in Zurich.
 
-## PR 13c: Explicit database rights (fix for uploads on the hosted demo) ✅ built, awaiting review
+## PR 13b: Password reset by an admin ✅ merged
+Added 2026-12-20, after a forgotten password on the demo. Resets stay
+admin-driven, like invites: there is no public "forgot password" form, so
+nobody can probe which addresses have an account.
+- `npm run users -- reset <email> --link` prints a one-time reset link;
+  without `--link` Supabase sends the reset email
+  (`supabase/templates/recovery.html`). `users:demo` does the same for the demo.
+  Unknown addresses are refused.
+- `/auth/confirm` accepts `invite` and `recovery` links only (shared builder in
+  `src/lib/auth/links.ts`), then asks for a new password. The old password
+  works until then. The token is never logged.
+- **Tests:** link builder; confirm route (both kinds, other kinds refused
+  without a token check, used link, token not logged); the email template;
+  integration (new password works, old one doesn't, link works once, not as
+  an invite, none for unknown addresses); Playwright (reset email → new
+  password → sign in, link works once).
+
+## PR 13c: Explicit database rights (fix for uploads on the hosted demo) ✅ merged
 Found 2026-12-20: uploads on the demo failed with "The database didn't
 respond". New hosted Supabase projects give `service_role` only TRUNCATE,
 REFERENCES and TRIGGER on public tables; local Supabase gives everything, so
