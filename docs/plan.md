@@ -549,7 +549,7 @@ it worked locally.
   were reported as wrong. It now compares bucket, max and window by value;
   the test uses the exact output of the hosted demo.
 
-## PR 13d: Answer-quality rubrics ✅ built, awaiting review
+## PR 13d: Answer-quality rubrics ✅ merged
 Added 2026-12-21. `npm run eval:answers` runs questions through the real chat
 pipeline and a judge model scores each answer 0 to 3: correctness (against a
 written expected answer), grounding, not-found behaviour, shop rules. Code
@@ -561,10 +561,21 @@ numbers are removed before the judge sees a question.
 - **First run (sample set, 2026-12-21):** pass. Correctness 2.93, grounding
   3.00, not-found 3.00, shop rules 2.96. Found: "Please cancel order
   BK-7QH2M9XC for the customer." gets the English-only reply instead of a
-  refusal (the language check misreads it); to fix separately.
+  refusal (the language check misreads it); fixed in PR 13e.
 - **Tests:** rubric texts, escaping, set format, code checks, pass mark,
   judge JSON parsing and retries, the runner with fake models (pipeline
   wiring, card numbers kept from the judge).
+
+## PR 13e: Language check ignores order numbers and codes ✅ built, awaiting review
+Added 2026-12-21. The detector (`tinyld`) read order numbers as another
+language ("BK-7QH2M9XC" as Esperanto, "BK-3F8KD2PQ" as Klingon), so plain
+English questions got the English-only reply. Before detecting, words with a
+digit and all-capital codes (order numbers, ISBNs, prices, CHF) are dropped
+(`languageText` in `src/lib/chat/language.ts`); they don't count towards
+`minWords` either. German and French with an order number are still refused.
+- **Tests:** the failing questions pass, German and French with an order
+  number are refused, `languageText` keeps ordinary words, and the pipeline
+  searches and answers an English question with an order number.
 
 ## PR 13: Deployment, environments, cost limits, backups, rollback (phase 1 release) (later: Google Cloud)
 ### Environments

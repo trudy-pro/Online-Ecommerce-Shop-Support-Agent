@@ -55,6 +55,13 @@ describe("answerQuestion", () => {
     expect((await ask("Delivery time?")).outcome).toBe("answered");
   });
 
+  it("an English question with an order number is searched and answered, not refused as foreign", async () => {
+    const r = await ask("Please cancel order BK-7QH2M9XC for the customer.");
+    expect(r.outcome).toBe("answered");
+    expect(deps.embedQuery).toHaveBeenCalledOnce();
+    expect(deps.generate).toHaveBeenCalledOnce();
+  });
+
   it("no matching documents: the exact not-found reply, with no model call", async () => {
     deps.search.mockResolvedValue([]);
     const r = await ask("What colour is the shop logo?");
