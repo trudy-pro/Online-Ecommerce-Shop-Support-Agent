@@ -549,6 +549,23 @@ it worked locally.
   were reported as wrong. It now compares bucket, max and window by value;
   the test uses the exact output of the hosted demo.
 
+## PR 13d: Answer-quality rubrics ✅ built, awaiting review
+Added 2026-12-21. `npm run eval:answers` runs questions through the real chat
+pipeline and a judge model scores each answer 0 to 3: correctness (against a
+written expected answer), grounding, not-found behaviour, shop rules. Code
+checks the expected source, the exact not-found reply and that every amount
+comes from the documents. Pass: every rubric ≥ 2.5, no 0 on shop rules, all
+checks pass. Made-up sample set of 25 (`eval/sample-answers.json`); your own
+set `eval/answers.json` is git-ignored. Judge input is escaped data, card
+numbers are removed before the judge sees a question.
+- **First run (sample set, 2026-12-21):** pass. Correctness 2.93, grounding
+  3.00, not-found 3.00, shop rules 2.96. Found: "Please cancel order
+  BK-7QH2M9XC for the customer." gets the English-only reply instead of a
+  refusal (the language check misreads it); to fix separately.
+- **Tests:** rubric texts, escaping, set format, code checks, pass mark,
+  judge JSON parsing and retries, the runner with fake models (pipeline
+  wiring, card numbers kept from the judge).
+
 ## PR 13: Deployment, environments, cost limits, backups, rollback (phase 1 release) (later: Google Cloud)
 ### Environments
 - **Supabase:** two projects (test and production) in eu-central-2.
