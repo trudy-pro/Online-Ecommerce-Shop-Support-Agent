@@ -53,4 +53,5 @@ supabase/.branches/
 
 # Threshold evaluation: your own set stays local (eval/README.md)
 /eval/questions.json
+/eval/answers.json
 /eval/documents/
